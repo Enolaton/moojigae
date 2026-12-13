@@ -153,8 +153,23 @@ describe("searchNearby 키워드·반경", () => {
     assert.equal(seen.length, 1);
   });
 
+  test("쇼핑은 키워드 두 개로 찾아 번갈아 섞는다", async () => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      const q = url.searchParams.get("query") ?? "";
+      seen.push(q);
+      const documents = Array.from({ length: 3 }, (_, i) => ({
+        place_name: `${q}${i}`, x: "126.94", y: "37.55", category_name: "가정,생활 > 생활용품점", address_name: "서울",
+      }));
+      return new Response(JSON.stringify({ documents, meta: { is_end: true } }), { status: 200 });
+    }) as typeof fetch;
+    const r = await findCandidates({ lat: 37.55, lng: 126.94 }, "shopping", 30);
+    assert.deepEqual(seen.sort(), ["소품샵", "쇼핑"]);
+    assert.deepEqual(r?.map((n) => n.name), ["쇼핑0", "소품샵0", "쇼핑1", "소품샵1", "쇼핑2", "소품샵2"]);
+  });
+
   test("찾는 방법이 없는 종류는 null", async () => {
     mockByRadius({});
-    assert.equal(await findCandidates({ lat: 37.55, lng: 126.94 }, "shopping", 30), null);
+    assert.equal(await findCandidates({ lat: 37.55, lng: 126.94 }, "culture", 30), null);
   });
 });
