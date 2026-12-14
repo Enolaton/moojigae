@@ -400,3 +400,19 @@ test("acceptsNearby: 체험은 공방·보드게임·방탈출·포토부스만 
   assert.deepEqual(parseCategory("가정,생활 > 여가시설 > 보드카페 > 레드버튼"), { group: "보드카페", label: "보드카페" });
   assert.deepEqual(parseCategory("문화,예술 > 사진 > 사진관,포토스튜디오 > 즉석사진 > 인생네컷"), { group: "즉석사진", label: "포토부스" });
 });
+
+test("acceptsNearby: 문화는 공연장·전시관·미술관·박물관·서점만 받는다", () => {
+  assert.ok(acceptsNearby("culture", mkPark("다리 소극장", "문화,예술 > 문화시설 > 공연장,연극극장")));
+  assert.ok(acceptsNearby("culture", mkPark("브릭아트뮤지엄", "문화,예술 > 문화시설 > 전시관")));
+  assert.ok(acceptsNearby("culture", mkPark("와우갤러리", "문화,예술 > 문화시설 > 미술관")));
+  assert.ok(acceptsNearby("culture", mkPark("국립고궁박물관", "문화,예술 > 문화시설 > 박물관")));
+  assert.ok(acceptsNearby("culture", mkPark("책익다", "문화,예술 > 도서 > 서점 > 독립서점")));
+  assert.ok(!acceptsNearby("culture", mkPark("조계종출판사 불교전문서점", "문화,예술 > 도서 > 서점 > 종교서점")));
+  assert.ok(!acceptsNearby("culture", mkPark("CGV 홍대", "문화,예술 > 영화,영상 > 영화관 > CGV")));
+  assert.ok(!acceptsNearby("culture", mkPark("주한일본대사관 공보문화원", "문화,예술 > 문화시설 > 문화원")));
+  assert.ok(!acceptsNearby("culture", mkPark("교보문고 신논현역팝업스토어", "문화,예술 > 도서 > 서점 > 교보문고")));
+  assert.ok(!acceptsNearby("culture", mkPark("올리팅 영풍문고 주차장", "교통,수송 > 교통시설 > 주차장")));
+  assert.ok(!acceptsNearby("culture", mkPark("아트박스 교보문고 강남점", "가정,생활 > 문구,사무용품 > 디자인문구 > 아트박스")));
+  assert.deepEqual(parseCategory("문화,예술 > 문화시설 > 전시관"), { group: "전시관", label: "전시관" });
+  assert.deepEqual(parseCategory("문화,예술 > 도서 > 서점 > 독립서점"), { group: "서점", label: "서점 · 독립서점" });
+});
