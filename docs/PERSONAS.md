@@ -19,6 +19,8 @@
 
 그룹 유형 4가지, 예산 4단계(1~4), 이동 허용도 3가지, 목적 비움을 모두 덮는다(`personas.test.ts` 가 확인).
 
+앱 화면에 직접 넣어 볼 때는 [입력 시트](PERSONA_INPUT_SHEET.md)를 따른다(계정별 출생연도·취향·출발 지역·기분·이동을 표로 정리했다).
+
 ## 실행
 
 운영 DB 의 장소 118곳 스냅샷(`rows.json`)이 필요하다. 열은 `id, area_nm, category, tags, congest_lvl, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max, temp, precipitation, precpt_type, pm10, pm25, air_idx, weather_alerts, lat, lng` 이고 `npx supabase db query --remote --yes -o json` 으로 읽기 전용 조회한다. 행사를 반영하려면 그날 장소별 행사 수 `ev_<날짜>.json`(`{ rows: [{ place_id, category, n }] }`)도 둔다.

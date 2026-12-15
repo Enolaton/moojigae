@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { MAX_PURPOSES, PURPOSES } from "./outings.ts";
 import { PERSONAS } from "./personas.ts";
@@ -39,4 +40,18 @@ test("페르소나마다 가는 요일 유형과 시간대가 있다", () => {
     assert.ok(["day", "evening"].includes(p.when.time), `${p.key} 시간대`);
   }
   assert.ok(PERSONAS.some((p) => p.when.day === "weekday") && PERSONAS.some((p) => p.when.day === "weekend"));
+});
+
+test("입력 시트(docs/PERSONA_INPUT_SHEET.md)가 페르소나 원본과 같다", () => {
+  const sheet = readFileSync(new URL("../../docs/PERSONA_INPUT_SHEET.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  for (const p of PERSONAS) {
+    assert.ok(sheet.includes(`### ${p.key} ${p.title}`), `${p.key} 제목`);
+    p.members.forEach((m, i) => {
+      const row = sheet.split("\n").find((l) => l.startsWith(`| ${p.key}-${i + 1} |`));
+      assert.ok(row, `${p.key}-${i + 1} 행`);
+      assert.ok(row.includes(m.start), `${p.key}-${i + 1} 출발 지역`);
+      assert.ok(row.includes(m.likes.join(", ")), `${p.key}-${i + 1} 좋아하는 것`);
+      if (m.dislikes.length) assert.ok(row.includes(m.dislikes.join(", ")), `${p.key}-${i + 1} 피하고 싶은 것`);
+    });
+  }
 });
