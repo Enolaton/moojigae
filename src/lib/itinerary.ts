@@ -16,13 +16,37 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   drink: "술",
   activity: "체험",
 };
-/** 지금 화면에서 직접 담을 수 있는 종류(카카오 음식점·카페·공원 검색). 쇼핑·문화·체험은 다음 단계에서 연다. */
-export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink", "park"];
+/** 지금 화면에서 직접 담을 수 있는 종류(카카오 음식점·카페·공원·쇼핑 검색). 문화·체험은 다음 단계에서 연다. */
+export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink", "park", "shopping"];
 /**
  * 담을 수 있는 종류별로 카카오에서 찾는 방법. 식당과 술은 둘 다 음식점(FD6)에서, 카페는 CE7 에서 찾고,
- * 공원은 카카오에 분류 코드가 없어 키워드("공원")로 찾은 뒤 분류 이름으로 거른다(acceptsNearby).
+ * 공원·쇼핑은 카카오에 분류 코드가 없어 키워드("공원", "쇼핑", "소품샵")로 찾은 뒤 분류 이름으로 거른다(acceptsNearby).
  */
-export const KIND_SEARCH: Partial<Record<ItemKind, NearbySearch>> = { restaurant: "FD6", cafe: "CE7", drink: "FD6", park: { keyword: "공원" } };
+export const KIND_SEARCH: Partial<Record<ItemKind, NearbySearch | NearbySearch[]>> = {
+  restaurant: "FD6",
+  cafe: "CE7",
+  drink: "FD6",
+  park: { keyword: "공원" },
+  // "쇼핑" 만으로는 옷가게가 대부분이라 "소품샵"(생활용품·문구·잡화)을 함께 찾아 번갈아 섞는다(interleave).
+  shopping: [{ keyword: "쇼핑" }, { keyword: "소품샵" }],
+};
+/** 두 목록 이상을 한 곳씩 번갈아 섞는다. 같은 가게(이름·좌표)는 한 번만. 각 목록 안의 순서(가까운 순)는 지킨다. */
+export function interleaveNearby(lists: Nearby[][]): Nearby[] {
+  const out: Nearby[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; lists.some((l) => i < l.length); i++) {
+    for (const l of lists) {
+      const n = l[i];
+      if (!n) continue;
+      const id = `${n.name}|${n.lat}|${n.lng}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(n);
+    }
+  }
+  return out;
+}
+
 /** 후보를 찾는 첫 반경(m). 후보가 MIN_CANDIDATES 곳 미만이면 WIDE_RADIUS_M 로 한 번 더 찾는다. */
 export const SEARCH_RADIUS_M = 1000;
 export const WIDE_RADIUS_M = 2000;
@@ -52,7 +76,7 @@ export interface Nearby {
 const KAKAO_PLACE_URL = /^https:\/\/place\.map\.kakao\.com\//;
 
 /** 3단계 분류가 음식 종류를 나눠 주는 큰 분류. 나머지(분식·치킨·패스트푸드 등)의 3단계는 가게 이름(브랜드)이 들어와 보여 주지 않는다. */
-const DETAIL_GROUPS = ["한식", "일식", "양식", "중식"];
+const DETAIL_GROUPS = ["한식", "일식", "양식", "중식", "패션"];
 
 /** 카카오 분류 문자열("음식점 > 한식 > 곰탕")을 큰 분류와 화면용 문구로 나눈다. */
 export function parseCategory(categoryName: unknown): { group: string; label: string } {
@@ -60,10 +84,11 @@ export function parseCategory(categoryName: unknown): { group: string; label: st
   // 공원은 "여행 > 공원 > 도시근린공원"처럼 오지만 "여행 > 관광,명소 > 공원 > …"로 올 수도 있어 위치와 상관없이 찾는다.
   const parkAt = parts.indexOf("공원");
   if (parkAt >= 1) return { group: "공원", label: parts[parkAt + 1] ? `공원 · ${parts[parkAt + 1]}` : "공원" };
-  const group = parts[1] ?? "";
+  const top = parts[1] ?? "";
   const detail = parts[2] ?? "";
-  const label = group && detail && DETAIL_GROUPS.includes(group) ? `${group} · ${detail}` : group;
-  return { group, label };
+  const label = top && detail && DETAIL_GROUPS.includes(top) ? `${top} · ${detail}` : top;
+  // 패션은 의류판매·패션잡화점이 전혀 다른 가게라 3단계를 큰 분류로 쓴다(처음 3장을 서로 다른 분류로 섞고 반응을 배우는 단위).
+  return { group: top === "패션" && detail ? detail : top, label };
 }
 
 /** 식당 항목에서 빼는 큰 분류: 술집은 "술"로, 간식은 "카페"로 가고 나머지는 식사가 아니다(docs/ITEMS_DESIGN.md §4). */
@@ -79,11 +104,21 @@ export function acceptsKind(kind: ItemKind, group: string): boolean {
 const NOT_PARK_NAME = /주차장|화장실|매표소|관리사무소|입구|체육관|도서관|어린이집|음수대|시설물/;
 
 /**
+ * 쇼핑으로 받는 카카오 큰 분류("가정,생활 > …"의 2단계). 인터넷쇼핑몰·통신판매(온라인 업체), 식품판매·전자제품·가구 등
+ * 둘러볼 곳이 아닌 분류는 받지 않는다. "쇼핑" 키워드 검색은 이런 업체와 주차장·안내데스크까지 섞어 주기 때문이다.
+ */
+const SHOPPING_GROUPS = ["의류판매", "패션잡화점", "패션", "생활용품점", "문구,사무용품", "취미", "복합쇼핑몰", "백화점", "상설할인매장", "상가,아케이드"];
+const NOT_SHOP_NAME = /주차장|안내데스크|관리|본사|고객센터|물류|택배|사무소|출입구|인테리어/;
+/** 백화점·몰 안의 입점 매장("나이키키즈 롯데백화점노원점")은 같은 건물이 후보를 채우므로 뺀다. 백화점 자체는 받는다. */
+const TENANT_NAME = /(백화점|아울렛|지하쇼핑센터|지하상가)\s*\S*점$/;
+
+/**
  * 후보가 이 종류에 맞는지: 공원은 분류 이름의 한 단계가 정확히 "공원"이어야 한다("공원시설물"처럼 이름에 공원이 들어간 분류는
  * 음수대·벤치 같은 시설이라 받지 않는다). 시설 이름(주차장·화장실 등)도 뺀다. 나머지는 큰 분류로 거른다.
  */
 export function acceptsNearby(kind: ItemKind, n: Nearby): boolean {
   if (kind === "park") return n.group === "공원" && !NOT_PARK_NAME.test(n.name);
+  if (kind === "shopping") return (n.categoryName ?? "").startsWith("가정,생활") && SHOPPING_GROUPS.includes(n.group) && !NOT_SHOP_NAME.test(n.name) && !(n.group !== "백화점" && TENANT_NAME.test(n.name));
   return acceptsKind(kind, n.group);
 }
 

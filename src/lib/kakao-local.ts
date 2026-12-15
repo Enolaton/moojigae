@@ -3,6 +3,7 @@
 
 import {
   acceptsNearby,
+  interleaveNearby,
   KIND_SEARCH,
   MIN_CANDIDATES,
   parseNearby,
@@ -122,16 +123,25 @@ export async function searchNearby(
   }
 }
 
+/** 한 반경에서 종류의 후보를 찾는다. 검색 방법이 여러 개면(쇼핑) 각각 찾아 번갈아 섞는다. 전부 실패하면 null. */
+async function searchKind(center: { lat: number; lng: number }, kind: ItemKind, limit: number, radius: number): Promise<Nearby[] | null> {
+  const searches = KIND_SEARCH[kind];
+  if (!searches) return null;
+  const accept = (n: Nearby) => acceptsNearby(kind, n);
+  const list = Array.isArray(searches) ? searches : [searches];
+  const results = await Promise.all(list.map((s) => searchNearby(center, s, accept, limit, radius)));
+  const ok = results.filter((r): r is Nearby[] => r !== null);
+  if (ok.length === 0) return null;
+  return ok.length === 1 ? ok[0] : interleaveNearby(ok).slice(0, limit);
+}
+
 /**
  * 종류에 맞는 후보를 찾는다. 반경 SEARCH_RADIUS_M 안에서 MIN_CANDIDATES 곳이 안 되면 WIDE_RADIUS_M 로 한 번 더 찾고,
  * 더 많이 찾은 쪽을 쓴다(넓힌 쪽이 실패하면 처음 결과를 그대로 쓴다). 찾을 수 없는 종류이거나 호출이 실패하면 null.
  */
 export async function findCandidates(center: { lat: number; lng: number }, kind: ItemKind, limit: number): Promise<Nearby[] | null> {
-  const search = KIND_SEARCH[kind];
-  if (!search) return null;
-  const accept = (n: Nearby) => acceptsNearby(kind, n);
-  const near = await searchNearby(center, search, accept, limit, SEARCH_RADIUS_M);
+  const near = await searchKind(center, kind, limit, SEARCH_RADIUS_M);
   if (near === null || near.length >= MIN_CANDIDATES) return near;
-  const wide = await searchNearby(center, search, accept, limit, WIDE_RADIUS_M);
+  const wide = await searchKind(center, kind, limit, WIDE_RADIUS_M);
   return wide !== null && wide.length > near.length ? wide : near;
 }
