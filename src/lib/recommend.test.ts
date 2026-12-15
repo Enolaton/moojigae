@@ -381,7 +381,7 @@ test("scorePlaces 는 조정된 가중치를 결과에 담는다", () => {
 
 // ---- 혼잡도 점수
 
-import { placeCongestion } from "./recommend.ts";
+import { placeCongestion, showsEvents } from "./recommend.ts";
 
 test("혼잡도 점수: 평균 단계(congest_avg)가 있으면 그것으로, 없으면 현재 단계로 낸다", () => {
   assert.ok(Math.abs((placeCongestion({ congest_lvl: "보통", congest_avg: 1 }) as number) - (1 - 1 / 3)) < 1e-9);
@@ -442,4 +442,15 @@ test("spreadTop: 가까운 곳은 건너뛰고 떨어진 곳을 먼저 고르며
   const close = new Map([[1, at.get(1)!], [2, at.get(2)!]]);
   assert.deepEqual(spreadTop(ranked.slice(0, 2), close, 2).map((r) => r.place_id), [1, 2]);
   assert.deepEqual(spreadTop(ranked, new Map(), 3).map((r) => r.place_id), [1, 2, 3]);
+});
+
+test("행사는 전시·공연·체험을 골랐거나 목적을 비웠을 때만 보여 준다", () => {
+  assert.equal(showsEvents(["meal"]), false);
+  assert.equal(showsEvents(["meal", "cafe"]), false);
+  assert.equal(showsEvents(["walk"]), false);
+  assert.equal(showsEvents(["shopping", "cafe"]), false);
+  assert.equal(showsEvents([]), true);
+  assert.equal(showsEvents(["meal", "culture"]), true);
+  assert.equal(showsEvents(["show"]), true);
+  assert.equal(showsEvents(["activity", "meal"]), true);
 });

@@ -8,6 +8,7 @@ import {
   ageBandOf,
   scorePlaces,
   shortlist,
+  showsEvents,
   type EngineInput,
   type GroupType,
   spreadTop,
@@ -388,11 +389,14 @@ async function compute(
   const top: Scored[] = spreadTop(result.ranked, at, TOP_N);
 
   // 추천된 곳 근처에서 그날 열리는 행사(점수에는 반영하지 않고 보여주기만 한다).
-  const events = await eventsNear(
-    db,
-    request.target_date,
-    top.map((t) => ({ place_id: t.place_id, area_cd: coords.get(t.place_id)?.area_cd ?? null })),
-  );
+  // 식사·카페·산책만 골랐으면 행사는 목적과 무관하니 붙이지 않는다.
+  const events = showsEvents(base.purposes)
+    ? await eventsNear(
+        db,
+        request.target_date,
+        top.map((t) => ({ place_id: t.place_id, area_cd: coords.get(t.place_id)?.area_cd ?? null })),
+      )
+    : {};
 
   // recommendations 는 그룹원 모두가 읽는다. 사람별 이동시간·출발지는 넣지 않고, 가장 오래 걸리는 사람의 시간만 남긴다.
   const { data: saved, error } = await db

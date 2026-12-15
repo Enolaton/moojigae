@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptsKind, acceptsNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { acceptsKind, acceptsNearby, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -94,8 +94,9 @@ test("항목 종류: 라벨이 모든 종류에 있고, 담을 수 있는 종류
   for (const k of ITEM_KINDS) assert.ok(KIND_LABELS[k], k);
   assert.ok(ADDABLE_KINDS.every((k) => ITEM_KINDS.includes(k) && k !== "place"));
   for (const k of ADDABLE_KINDS) {
-    const search = KIND_SEARCH[k];
-    assert.ok(search && (typeof search === "string" ? NEARBY_CATEGORIES.includes(search) : search.keyword.length > 0), k);
+    const found = KIND_SEARCH[k];
+    const list = Array.isArray(found) ? found : found ? [found] : [];
+    assert.ok(list.length > 0 && list.every((s) => (typeof s === "string" ? NEARBY_CATEGORIES.includes(s) : s.keyword.length > 0)), k);
   }
 });
 
@@ -358,4 +359,28 @@ test("pickNextDeck: 반응이 하나도 없으면 탐색 보너스 없이 가까
   const deck = pickNextDeck(nearby, "신촌역", [], [{ grp: "한식", likes: 0, dislikes: 0, holds: 0 }], 10);
   assert.deepEqual(deck.map((c) => c.name), ["가", "나", "다"]);
   assert.ok(deck.every((c) => c.reason === "신촌역에서 가까운 순이에요"));
+});
+
+test("acceptsNearby: 쇼핑은 둘러볼 상점 분류만 받고 온라인 업체·시설은 뺀다", () => {
+  assert.ok(acceptsNearby("shopping", mkPark("무신사 스토어 홍대", "가정,생활 > 패션 > 의류판매 > 무신사 스토어")));
+  assert.ok(acceptsNearby("shopping", mkPark("아트박스 홍대점", "가정,생활 > 문구,사무용품 > 디자인문구 > 아트박스")));
+  assert.ok(acceptsNearby("shopping", mkPark("롯데월드몰", "가정,생활 > 복합쇼핑몰")));
+  assert.ok(acceptsNearby("shopping", mkPark("AK플라자 홍대", "가정,생활 > 백화점 > AK플라자")));
+  assert.ok(!acceptsNearby("shopping", mkPark("스페이스히트", "가정,생활 > 통신판매 > 인터넷쇼핑몰")));
+  assert.ok(!acceptsNearby("shopping", mkPark("와우쇼핑몰 주차장", "교통,수송 > 교통시설 > 주차장")));
+  assert.ok(!acceptsNearby("shopping", mkPark("롯데월드타워몰 안내데스크", "가정,생활 > 복합쇼핑몰")));
+  assert.ok(!acceptsNearby("shopping", mkPark("롯데하이마트 창동점", "가정,생활 > 전자제품 > 전자제품판매 > 롯데하이마트")));
+  assert.ok(!acceptsNearby("shopping", mkPark("쇼핑몰 카페", "음식점 > 카페")));
+  assert.deepEqual(parseCategory("가정,생활 > 패션 > 의류판매 > 여성의류"), { group: "의류판매", label: "패션 · 의류판매" });
+  assert.equal(parseCategory("가정,생활 > 패션 > 패션잡화점 > 가방").group, "패션잡화점");
+  // 백화점 안 입점 매장은 빼고 백화점 자체는 받는다
+  assert.ok(!acceptsNearby("shopping", mkPark("나이키키즈 롯데백화점노원점", "가정,생활 > 패션 > 의류판매 > 아동복,유아복")));
+  assert.ok(!acceptsNearby("shopping", mkPark("헌트이너웨어 잠실지하상가점", "가정,생활 > 패션 > 의류판매")));
+  assert.ok(acceptsNearby("shopping", mkPark("롯데백화점 노원점", "가정,생활 > 백화점 > 롯데백화점")));
+});
+
+test("interleaveNearby: 번갈아 섞고 같은 가게는 한 번만 둔다", () => {
+  const m = (name: string): Nearby => ({ name, address: "", lat: 1, lng: 2, url: null, kind_label: "", group: "" });
+  const out = interleaveNearby([[m("a"), m("b"), m("c")], [m("x"), m("b")]]);
+  assert.deepEqual(out.map((n) => n.name), ["a", "x", "b", "c"]);
 });
