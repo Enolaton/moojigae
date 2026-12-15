@@ -384,3 +384,19 @@ test("interleaveNearby: 번갈아 섞고 같은 가게는 한 번만 둔다", ()
   const out = interleaveNearby([[m("a"), m("b"), m("c")], [m("x"), m("b")]]);
   assert.deepEqual(out.map((n) => n.name), ["a", "x", "b", "c"]);
 });
+
+test("acceptsNearby: 체험은 공방·보드게임·방탈출·포토부스만 받고 화랑·카페는 뺀다", () => {
+  assert.ok(acceptsNearby("activity", mkPark("레드버튼 홍대점", "가정,생활 > 여가시설 > 보드카페 > 레드버튼")));
+  assert.ok(acceptsNearby("activity", mkPark("시크릿코드", "가정,생활 > 여가시설 > 방탈출카페")));
+  assert.ok(acceptsNearby("activity", mkPark("뮤즈포터리", "문화,예술 > 미술,공예 > 도자기")));
+  assert.ok(acceptsNearby("activity", mkPark("순아리크", "문화,예술 > 미술,공예")));
+  assert.ok(acceptsNearby("activity", mkPark("인생네컷 홍대", "문화,예술 > 사진 > 사진관,포토스튜디오 > 즉석사진 > 인생네컷")));
+  assert.ok(!acceptsNearby("activity", mkPark("핸즈앤핸즈", "문화,예술 > 미술,공예 > 화랑")));
+  assert.ok(!acceptsNearby("activity", mkPark("미래아트", "문화,예술 > 미술,공예 > 골동품")));
+  assert.ok(!acceptsNearby("activity", mkPark("ADM갤러리", "문화,예술 > 미술,공예")));
+  assert.ok(!acceptsNearby("activity", mkPark("맥스스튜디오", "문화,예술 > 사진 > 사진관,포토스튜디오")));
+  assert.ok(!acceptsNearby("activity", mkPark("마라공방 강남역점", "음식점 > 중식 > 중국요리")));
+  assert.ok(!acceptsNearby("activity", mkPark("벌툰", "가정,생활 > 여가시설 > 만화방 > 만화카페 > 벌툰")));
+  assert.deepEqual(parseCategory("가정,생활 > 여가시설 > 보드카페 > 레드버튼"), { group: "보드카페", label: "보드카페" });
+  assert.deepEqual(parseCategory("문화,예술 > 사진 > 사진관,포토스튜디오 > 즉석사진 > 인생네컷"), { group: "즉석사진", label: "포토부스" });
+});
