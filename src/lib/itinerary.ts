@@ -16,8 +16,8 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   drink: "술",
   activity: "체험",
 };
-/** 지금 화면에서 직접 담을 수 있는 종류(카카오 음식점·카페·공원·쇼핑·체험 검색). 문화는 다음 단계에서 연다. */
-export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink", "park", "shopping", "activity"];
+/** 지금 화면에서 직접 담을 수 있는 종류(카카오 음식점·카페·공원·쇼핑·체험·문화 검색). 문화는 수집한 행사도 함께 쓴다(culture-events.ts). */
+export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink", "park", "shopping", "activity", "culture"];
 /**
  * 담을 수 있는 종류별로 카카오에서 찾는 방법. 식당과 술은 둘 다 음식점(FD6)에서, 카페는 CE7 에서 찾고,
  * 공원·쇼핑은 카카오에 분류 코드가 없어 키워드("공원", "쇼핑", "소품샵")로 찾은 뒤 분류 이름으로 거른다(acceptsNearby).
@@ -30,6 +30,8 @@ export const KIND_SEARCH: Partial<Record<ItemKind, NearbySearch | NearbySearch[]
   // "쇼핑" 만으로는 옷가게가 대부분이라 "소품샵"(생활용품·문구·잡화)을 함께 찾아 번갈아 섞는다(interleave).
   shopping: [{ keyword: "쇼핑" }, { keyword: "소품샵" }],
   // 체험은 종류가 흩어져 있어 키워드별로 찾아 번갈아 섞는다(공방·보드게임·방탈출·포토부스).
+  // 문화는 문화시설(CT1: 공연장·전시관·미술관·박물관)과 서점을 번갈아 섞고, 그날 열리는 행사(events)는 culture-events.ts 가 더한다.
+  culture: ["CT1", { keyword: "서점" }],
   activity: [{ keyword: "공방" }, { keyword: "보드게임" }, { keyword: "방탈출" }, { keyword: "포토부스" }],
 };
 /** 두 목록 이상을 한 곳씩 번갈아 섞는다. 같은 가게(이름·좌표)는 한 번만. 각 목록 안의 순서(가까운 순)는 지킨다. */
@@ -55,9 +57,9 @@ export const WIDE_RADIUS_M = 2000;
 export const MIN_CANDIDATES = 3;
 export const MAX_ITEMS = 12;
 
-/** 카카오 장소 분류 코드: 음식점, 카페 */
-export type NearbyCategory = "FD6" | "CE7";
-export const NEARBY_CATEGORIES: readonly NearbyCategory[] = ["FD6", "CE7"];
+/** 카카오 장소 분류 코드: 음식점, 카페, 문화시설 */
+export type NearbyCategory = "FD6" | "CE7" | "CT1";
+export const NEARBY_CATEGORIES: readonly NearbyCategory[] = ["FD6", "CE7", "CT1"];
 /** 후보를 찾는 방법: 카카오 분류 코드, 또는 키워드. */
 export type NearbySearch = NearbyCategory | { keyword: string };
 
@@ -89,6 +91,9 @@ export function parseCategory(categoryName: unknown): { group: string; label: st
   const top = parts[1] ?? "";
   const detail = parts[2] ?? "";
   const label = top && detail && DETAIL_GROUPS.includes(top) ? `${top} · ${detail}` : top;
+  // 문화: 문화시설은 3단계(공연장·전시관·미술관·박물관)를, 서점은 종류(독립서점·중고서점 등)와 상관없이 "서점"을 큰 분류로 쓴다.
+  if (top === "문화시설" && detail) return { group: detail, label: detail };
+  if (top === "도서" && detail === "서점") return { group: "서점", label: parts[3] ? `서점 · ${parts[3]}` : "서점" };
   // 체험: 여가시설(보드카페·방탈출카페)·미술,공예(도자기·가죽공예 등)는 2단계가 너무 넓어 3단계를 큰 분류로 쓰고, 사진은 즉석사진(포토부스)만 따로 묶는다.
   if (top === "여가시설" && detail) return { group: detail, label: detail };
   if (top === "미술,공예") return { group: detail || top, label: detail || "공방·공예" };
@@ -113,6 +118,10 @@ const NOT_PARK_NAME = /주차장|화장실|매표소|관리사무소|입구|체�
 const ACTIVITY_GROUPS = ["보드카페", "방탈출카페", "도자기", "목공예", "가죽공예", "수예,자수", "전통공예", "미술,공예", "즉석사진"];
 const NOT_ACTIVITY_NAME = /갤러리|화랑|미술관|박물관|전시관|액자|표구|골동|주차장|관리|본사/;
 
+/** 문화로 받는 큰 분류(parseCategory 가 정한 group). 영화관은 지역 편차가 커서 MVP 에서 뺀다. 문화원(대사관 공보문화원 등)·기념관·아쿠아리움도 뺀다. */
+const CULTURE_GROUPS = ["공연장,연극극장", "전시관", "미술관", "박물관", "서점"];
+const NOT_CULTURE_NAME = /주차장|관리|팝업스토어|사무소|본사/;
+
 /**
  * 쇼핑으로 받는 카카오 큰 분류("가정,생활 > …"의 2단계). 인터넷쇼핑몰·통신판매(온라인 업체), 식품판매·전자제품·가구 등
  * 둘러볼 곳이 아닌 분류는 받지 않는다. "쇼핑" 키워드 검색은 이런 업체와 주차장·안내데스크까지 섞어 주기 때문이다.
@@ -128,6 +137,7 @@ const TENANT_NAME = /(백화점|아울렛|지하쇼핑센터|지하상가)\s*\S*
  */
 export function acceptsNearby(kind: ItemKind, n: Nearby): boolean {
   if (kind === "park") return n.group === "공원" && !NOT_PARK_NAME.test(n.name);
+  if (kind === "culture") return CULTURE_GROUPS.includes(n.group) && !(n.categoryName ?? "").includes("종교서점") && !NOT_CULTURE_NAME.test(n.name);
   if (kind === "activity") return ACTIVITY_GROUPS.includes(n.group) && !NOT_ACTIVITY_NAME.test(n.name);
   if (kind === "shopping") return (n.categoryName ?? "").startsWith("가정,생활") && SHOPPING_GROUPS.includes(n.group) && !NOT_SHOP_NAME.test(n.name) && !(n.group !== "백화점" && TENANT_NAME.test(n.name));
   return acceptsKind(kind, n.group);

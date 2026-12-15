@@ -16,7 +16,8 @@ import {
   type ItemKind,
   withoutPlaces,
 } from "@/lib/itinerary";
-import { findCandidates, searchStations } from "@/lib/kakao-local";
+import { findKindCandidates } from "@/lib/culture-events";
+import { searchStations } from "@/lib/kakao-local";
 import type { Region } from "@/lib/regions";
 import { runRecommendation } from "@/lib/recommend-run";
 import { currentUserId } from "@/lib/supabase/auth";
@@ -258,7 +259,7 @@ export async function openItemAction(_prev: ItemActionState, form: FormData): Pr
   const last = course?.[0];
   if (!last || last.lat === null || last.lng === null) return { error: "먼저 첫 장소를 확정해 주세요." };
 
-  const searched = await findCandidates({ lat: last.lat, lng: last.lng }, kind as ItemKind, SEARCH_POOL);
+  const searched = await findKindCandidates(supabase, { lat: last.lat, lng: last.lng }, kind as ItemKind, request.target_date, SEARCH_POOL);
   if (searched === null) return { error: `후보를 찾지 못했어요. ${GENERIC}` };
   // 이미 코스에 정한 가게는 후보에서 뺀다(식당을 두 번 담거나, 술 항목에 식당으로 정한 곳이 나오는 일을 막는다).
   const found = withoutPlaces(searched, coursePlaces(course));
@@ -319,7 +320,7 @@ export async function reselectItemAction(_prev: ItemActionState, form: FormData)
     return { error: "더 받을 후보가 없어요. 지금까지의 최다 좋아요로 정하거나 항목을 취소해 주세요." };
   }
 
-  const found = await findCandidates({ lat: last.lat, lng: last.lng }, kind, RESELECT_POOL);
+  const found = await findKindCandidates(supabase, { lat: last.lat, lng: last.lng }, kind, request.target_date, RESELECT_POOL);
   if (found === null) return { error: `후보를 찾지 못했어요. ${GENERIC}` };
   const deck = pickNextDeck(
     withoutPlaces(found, coursePlaces(course)),
