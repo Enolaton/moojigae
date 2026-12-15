@@ -284,6 +284,14 @@ export function purposeScore(purposes: readonly string[], place: PlaceInfo): num
 
 /** 행사가 근거가 되는 목적. */
 export const PURPOSE_EVENT: Partial<Record<string, EventKind>> = { show: "show", culture: "culture", activity: "activity" };
+/**
+ * 추천 카드에 "이 날 근처에서 열리는 행사"를 보여 줄지. 행사가 근거가 되는 목적(전시·공연·체험)을 골랐거나
+ * 목적을 비웠을('골고루') 때만 보여 준다. 식사·술, 카페, 산책만 골랐는데 행사가 붙으면 엉뚱해 보인다.
+ */
+export function showsEvents(purposes: readonly string[]): boolean {
+  const known = purposes.filter((p) => PURPOSE_INTERESTS[p]);
+  return known.length === 0 || known.some((p) => PURPOSE_EVENT[p] !== undefined);
+}
 /** 그날 이 수 이상의 행사가 있으면 목적에 완전히 맞는 곳으로 본다. */
 export const EVENT_FULL = 3;
 
