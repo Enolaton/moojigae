@@ -285,13 +285,35 @@ export function purposeScore(purposes: readonly string[], place: PlaceInfo): num
 /** 행사가 근거가 되는 목적. */
 export const PURPOSE_EVENT: Partial<Record<string, EventKind>> = { show: "show", culture: "culture", activity: "activity" };
 /**
- * 추천 카드에 "이 날 근처에서 열리는 행사"를 보여 줄지. 행사가 근거가 되는 목적(전시·공연·체험)을 골랐거나
- * 목적을 비웠을('골고루') 때만 보여 준다. 식사·술, 카페, 산책만 골랐는데 행사가 붙으면 엉뚱해 보인다.
+ * 행사 분류(events.category 의 값)를 목적에 쓰는 세 분류로 묶는다. 어디에도 안 맞으면 null(예: 기타, 일반 축제).
+ * 공연: 콘서트·클래식·뮤지컬·연극·국악·무용·영화. 전시·문화: 전시/미술, 문화·전통 축제. 체험: 교육/체험, 관광·체육·자연 축제.
  */
-export function showsEvents(purposes: readonly string[]): boolean {
-  const known = purposes.filter((p) => PURPOSE_INTERESTS[p]);
-  return known.length === 0 || known.some((p) => PURPOSE_EVENT[p] !== undefined);
+export function eventKindOf(category: string | null | undefined): EventKind | null {
+  const c = (category ?? "").trim();
+  if (!c) return null;
+  if (/^(콘서트|클래식|뮤지컬|오페라|연극|국악|무용|영화)/.test(c)) return "show";
+  if (c.startsWith("전시")) return "culture";
+  if (c.startsWith("교육") || c.startsWith("체험")) return "activity";
+  if (c.startsWith("축제-")) return /관광|체육|자연|경관/.test(c) ? "activity" : "culture";
+  return null;
 }
+
+/**
+ * 추천 카드에 보여 줄 행사의 분류. 목적에 맞는 분류만 보여 준다: 전시·문화를 골랐으면 전시 행사, 영화·공연이면 공연,
+ * 액티비티·체험이면 체험 행사. 식사·술, 카페, 산책, 쇼핑만 골랐다면 행사가 엉뚱해 보이므로 빈 집합(보이지 않음).
+ * 목적을 비웠으면('골고루') 분류를 가리지 않아 null 을 돌려준다.
+ */
+export function eventKindsFor(purposes: readonly string[]): ReadonlySet<EventKind> | null {
+  const known = purposes.filter((p) => PURPOSE_INTERESTS[p]);
+  if (known.length === 0) return null;
+  const kinds = new Set<EventKind>();
+  for (const p of known) {
+    const k = PURPOSE_EVENT[p];
+    if (k) kinds.add(k);
+  }
+  return kinds;
+}
+
 /** 그날 이 수 이상의 행사가 있으면 목적에 완전히 맞는 곳으로 본다. */
 export const EVENT_FULL = 3;
 
