@@ -41,6 +41,21 @@ test("기간이 짧은 행사를 앞에 두고 장소마다 3개까지만 담는
   assert.equal(out[3], undefined);
 });
 
+test("고른 분류의 행사만 담고, 분류를 모르는 행사는 가릴 때 뺀다", async () => {
+  const row = (title: string, category: string): Row => ({
+    title, category, venue: null, is_free: null, url: null, area_cd: "POI1", start_date: "2026-12-07", end_date: "2026-12-07",
+  });
+  const rows = [row("전시A", "전시/미술"), row("공연A", "콘서트"), row("체험A", "교육/체험"), row("기타A", "기타")];
+  const at = [{ place_id: 1, area_cd: "POI1" }];
+  const titles = async (kinds: ReadonlySet<"show" | "culture" | "activity"> | null) =>
+    (await eventsNear(fakeDb(rows), "2026-12-07", at, kinds))[1]?.map((e) => e.title).sort();
+  assert.deepEqual(await titles(new Set(["culture"])), ["전시A"]);
+  assert.deepEqual(await titles(new Set(["show", "activity"])), ["공연A", "체험A"]);
+  // 가리지 않으면 모든 분류가 후보이고, 장소마다 3개까지만 담는다.
+  assert.deepEqual(await titles(null), ["공연A", "기타A", "전시A"]);
+  assert.equal(await titles(new Set([])), undefined);
+});
+
 test("공개된 행사만, 다른 출처와 겹쳐 가려진 행사는 빼고 조회한다", async () => {
   const calls: string[] = [];
   await eventsNear(fakeDb([], calls), "2026-12-07", [{ place_id: 1, area_cd: "POI1" }]);
