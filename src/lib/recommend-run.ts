@@ -8,7 +8,9 @@ import {
   ageBandOf,
   scorePlaces,
   shortlist,
-  showsEvents,
+  eventKindOf,
+  eventKindsFor,
+  type EventKind,
   type EngineInput,
   type GroupType,
   spreadTop,
@@ -164,6 +166,8 @@ export async function eventsNear(
   db: Db,
   date: string,
   targets: { place_id: number; area_cd: string | null }[],
+  /** 보여 줄 행사 분류. 비우면(null) 분류를 가리지 않는다. 분류를 모르는 행사(기타)는 가릴 때 뺀다. */
+  kinds: ReadonlySet<EventKind> | null = null,
 ): Promise<Record<number, EventBrief[]>> {
   const areas = targets.flatMap((t) => (t.area_cd ? [t.area_cd] : []));
   if (areas.length === 0) return {};
@@ -180,6 +184,11 @@ export async function eventsNear(
   for (const t of targets) {
     const rows = data
       .filter((e) => e.area_cd === t.area_cd)
+      .filter((e) => {
+        if (kinds === null) return true;
+        const k = eventKindOf(e.category);
+        return k !== null && kinds.has(k);
+      })
       .map((e) => ({ e, span: Date.parse(e.end_date) - Date.parse(e.start_date) }))
       .sort((a, b) => a.span - b.span || a.e.title.localeCompare(b.e.title, "ko"))
       .slice(0, EVENTS_PER_PLACE)
@@ -389,14 +398,17 @@ async function compute(
   const top: Scored[] = spreadTop(result.ranked, at, TOP_N);
 
   // 추천된 곳 근처에서 그날 열리는 행사(점수에는 반영하지 않고 보여주기만 한다).
-  // 식사·카페·산책만 골랐으면 행사는 목적과 무관하니 붙이지 않는다.
-  const events = showsEvents(base.purposes)
-    ? await eventsNear(
-        db,
-        request.target_date,
-        top.map((t) => ({ place_id: t.place_id, area_cd: coords.get(t.place_id)?.area_cd ?? null })),
-      )
-    : {};
+  // 고른 목적에 맞는 분류만 붙인다(식사·카페·산책만 골랐으면 붙이지 않는다).
+  const eventKinds = eventKindsFor(base.purposes);
+  const events =
+    eventKinds !== null && eventKinds.size === 0
+      ? {}
+      : await eventsNear(
+          db,
+          request.target_date,
+          top.map((t) => ({ place_id: t.place_id, area_cd: coords.get(t.place_id)?.area_cd ?? null })),
+          eventKinds,
+        );
 
   // recommendations 는 그룹원 모두가 읽는다. 사람별 이동시간·출발지는 넣지 않고, 가장 오래 걸리는 사람의 시간만 남긴다.
   const { data: saved, error } = await db
