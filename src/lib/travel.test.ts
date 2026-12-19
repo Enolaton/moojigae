@@ -11,19 +11,19 @@ import {
   travelScore,
 } from "./travel.ts";
 
-test("허용도: 적게는 30분, 보통은 60분 안이면 감점 없음", () => {
-  assert.deepEqual(travelFit(30, "little"), { excluded: false, excess: 0, closeness: 0.2 });
-  assert.deepEqual(travelFit(60, "normal"), { excluded: false, excess: 0, closeness: 0.2 });
+test("허용도: 적게는 20분, 보통은 45분 안이면 감점 없음", () => {
+  assert.deepEqual(travelFit(20, "little"), { excluded: false, excess: 0, closeness: 0.2 });
+  assert.deepEqual(travelFit(45, "normal"), { excluded: false, excess: 0, closeness: 0.2 });
 });
 
 test("허용도: 적게 움직임은 허용을 넘으면 후보에서 뺀다", () => {
-  const f = travelFit(45, "little");
+  const f = travelFit(30, "little");
   assert.equal(f.excluded, true);
   assert.equal(f.excess, 0.5);
 });
 
 test("허용도: 보통은 넘어도 빼지 않고 초과 비율만큼 감점", () => {
-  const f = travelFit(90, "normal");
+  const f = travelFit(67.5, "normal");
   assert.equal(f.excluded, false);
   assert.equal(f.excess, 0.5);
 });
@@ -40,7 +40,7 @@ test("이동 적합도: 허용 안에서도 가까울수록 높고, 넘으면 �
   assert.equal(travelScore([travelFit(300, "any"), travelFit(5, "any")]), 1);
   // 두 사람 평균
   const near = travelFit(0, "normal"); // closeness 1
-  assert.equal(travelScore([near, travelFit(60, "normal")]), 0.6);
+  assert.equal(travelScore([near, travelFit(67.5, "normal")]), 0.55); // 67.5분: 가까움 0.2 × (1 − 초과 0.5) = 0.1, 평균 (1 + 0.1) / 2
   // 허용의 두 배 이상이면 그 사람 몫은 0
   assert.equal(travelScore([travelFit(120, "normal")]), 0);
 });

@@ -94,7 +94,7 @@ export function ConditionForm({
             </label>
           ))}
         </div>
-        <p className="mt-1 text-xs text-zinc-500">적게: 한 방향 30분 이내 · 보통: 60분 이내가 좋아요 · 상관없어요: 멀어도 괜찮아요.</p>
+        <p className="mt-1 text-xs text-zinc-500">적게: 한 방향 20분 이내 · 보통: 45분 이내가 좋아요 · 상관없어요: 거리 제한 없이 골라요.</p>
         {err("travel_tolerance")}
       </fieldset>
 
