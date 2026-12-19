@@ -145,7 +145,7 @@ function evaluate(p: Persona) {
   checks.push({ name: "예산 안", ok: over <= 1, note: `초과 ${over}곳${unknown ? ` · 정보없음 ${unknown}곳` : ""} (${BUDGET_LABEL[p.budget]})` });
 
   const allAny = p.members.every((x) => x.tolerance === "any");
-  const limit = p.members.some((x) => x.tolerance === "little") ? 30 : allAny ? 60 : 60;
+  const limit = p.members.some((x) => x.tolerance === "little") ? 20 : 45;
   const far = Math.max(...top.map((t) => t.max_minutes ?? 0));
   checks.push({ name: "이동 한도", ok: far <= limit, note: `가장 먼 사람 최대 ${far}분 (한도 ${limit}분)` });
 

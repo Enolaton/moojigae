@@ -232,22 +232,22 @@ test("이동: '적게 움직임'의 허용 시간을 넘는 장소는 빠지고,
   const near = place({ id: 1 });
   const far = place({ id: 2 });
   const people = [person({ id: "a", tolerance: "little" }), person({ id: "b", tolerance: "any" })];
-  const travel = { 1: { a: 20, b: 120 }, 2: { a: 45, b: 10 } };
+  const travel = { 1: { a: 10, b: 120 }, 2: { a: 30, b: 10 } };
   const r = scorePlaces(base([near, far], people, { travel }));
   assert.deepEqual(r.ranked.map((x) => x.place_id), [1]);
   assert.equal(r.excluded.travel, 1);
-  assert.equal(r.ranked[0].parts.D, 0.73); // a: 20분 = 허용 30분 안에서 가까운 편(0.47), b 는 120분이어도 감점 없음(1)
+  assert.equal(r.ranked[0].parts.D, 0.8); // a: 10분 = 허용 20분 안에서 가까운 편(0.6), b 는 120분이어도 감점 없음(1)
   assert.equal(r.ranked[0].max_minutes, 120);
   assert.ok(r.used.includes("D"));
 });
 
-test("이동: 보통은 60분을 넘는 만큼 점수가 깎인다", () => {
+test("이동: 보통은 45분을 넘는 만큼 점수가 깎인다", () => {
   const a = place({ id: 1 });
   const b = place({ id: 2 });
   const people = [person({ id: "p", tolerance: "normal" })];
-  const r = scorePlaces(base([a, b], people, { travel: { 1: { p: 30 }, 2: { p: 90 } } }));
+  const r = scorePlaces(base([a, b], people, { travel: { 1: { p: 30 }, 2: { p: 67.5 } } }));
   assert.equal(r.ranked[0].place_id, 1);
-  assert.equal(r.ranked.find((x) => x.place_id === 2)?.parts.D, 0.1); // 90분: 가까움 0.2 × (1 − 초과 0.5)
+  assert.equal(r.ranked.find((x) => x.place_id === 2)?.parts.D, 0.1); // 67.5분: 가까움 0.2 × (1 − 초과 0.5)
 });
 
 test("이동 정보가 일부 장소에만 있으면 이동 항목을 빼고 비교한다", () => {

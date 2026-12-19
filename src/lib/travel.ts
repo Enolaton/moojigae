@@ -3,8 +3,8 @@
 
 /** 이동 허용도. DB 의 request_inputs.travel_tolerance 허용 값과 같아야 한다. */
 export const TOLERANCES = [
-  { value: "little", label: "적게 움직여요", maxMinutes: 30 },
-  { value: "normal", label: "보통이에요", maxMinutes: 60 },
+  { value: "little", label: "적게 움직여요", maxMinutes: 20 },
+  { value: "normal", label: "보통이에요", maxMinutes: 45 },
   { value: "any", label: "상관없어요", maxMinutes: null },
 ] as const;
 
