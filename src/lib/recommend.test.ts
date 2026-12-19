@@ -382,6 +382,7 @@ test("scorePlaces 는 조정된 가중치를 결과에 담는다", () => {
 // ---- 혼잡도 점수
 
 import { eventKindOf, eventKindsFor, placeCongestion } from "./recommend.ts";
+import { isOverlapping, OVERLAP_PAIRS } from "./place-overlaps.ts";
 
 test("혼잡도 점수: 평균 단계(congest_avg)가 있으면 그것으로, 없으면 현재 단계로 낸다", () => {
   assert.ok(Math.abs((placeCongestion({ congest_lvl: "보통", congest_avg: 1 }) as number) - (1 - 1 / 3)) < 1e-9);
@@ -429,19 +430,23 @@ test("같은 입력이면 후보 순서가 달라도 순위와 점수가 같다(
   assert.deepEqual(a, c);
 });
 
-test("spreadTop: 가까운 곳은 건너뛰고 떨어진 곳을 먼저 고르며, 모자라면 점수 순으로 채운다", () => {
+test("spreadTop: 영역이 겹치는 곳은 건너뛰고 다른 곳을 먼저 고르며, 모자라면 점수 순으로 채운다", () => {
   const ranked = [1, 2, 3, 4].map((id) => ({ place_id: id }));
-  const at = new Map([
-    [1, { lat: 37.5567, lng: 126.9391 }],
-    [2, { lat: 37.5565, lng: 126.9369 }], // 1 에서 약 0.2km
-    [3, { lat: 37.5340, lng: 126.9657 }], // 먼 곳
-    [4, { lat: 37.5600, lng: 126.9250 }], // 1 에서 약 1.3km
-  ]);
-  assert.deepEqual(spreadTop(ranked, at, 3).map((r) => r.place_id), [1, 3, 4]);
-  assert.deepEqual(spreadTop(ranked, at, 4).map((r) => r.place_id), [1, 2, 3, 4]);
-  const close = new Map([[1, at.get(1)!], [2, at.get(2)!]]);
-  assert.deepEqual(spreadTop(ranked.slice(0, 2), close, 2).map((r) => r.place_id), [1, 2]);
-  assert.deepEqual(spreadTop(ranked, new Map(), 3).map((r) => r.place_id), [1, 2, 3]);
+  const overlaps = (a: number, b: number) => (a === 1 && b === 2) || (a === 2 && b === 1);
+  assert.deepEqual(spreadTop(ranked, overlaps, 3).map((r) => r.place_id), [1, 3, 4]);
+  assert.deepEqual(spreadTop(ranked, overlaps, 4).map((r) => r.place_id), [1, 2, 3, 4]);
+  assert.deepEqual(spreadTop(ranked.slice(0, 2), overlaps, 2).map((r) => r.place_id), [1, 2]);
+  assert.deepEqual(spreadTop(ranked, () => false, 3).map((r) => r.place_id), [1, 2, 3]);
+});
+
+test("겹침 목록: 순서와 상관없이 찾고, 모르는 곳·같은 곳은 겹침이 아니다", () => {
+  assert.equal(isOverlapping("POI005", "POI119"), true); // 잠실 관광특구 ⊃ 잠실역(중심 거리 약 2km)
+  assert.equal(isOverlapping("POI119", "POI005"), true);
+  assert.equal(isOverlapping("POI007", "POI055"), true); // 홍대 관광특구 ⊃ 홍대입구역(2호선)
+  assert.equal(isOverlapping("POI007", "POI005"), false);
+  assert.equal(isOverlapping("POI005", "POI005"), false);
+  assert.equal(isOverlapping(null, "POI005"), false);
+  assert.equal(OVERLAP_PAIRS.length, 16);
 });
 
 test("행사 분류를 전시·공연·체험으로 묶는다", () => {
