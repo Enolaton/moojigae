@@ -405,3 +405,14 @@ export function deadlinePassed(deadlineAt: string | null | undefined, now: Date 
   const ms = Date.parse(deadlineAt);
   return Number.isFinite(ms) && ms <= now.getTime();
 }
+
+/**
+ * 카드 아래에 붙이는 안내 한 줄. 카카오가 가격·평점·영업시간을 주지 않는다는 말이 기본이다.
+ * 공원은 보통 가격·평점이 따로 없으므로 열린 시간과 시설 상태를 링크에서 확인하라고 한다.
+ * 링크가 없는 카드(수집한 행사)는 카카오 장소가 아니라서 제목으로 검색해 확인하라고 한다.
+ */
+export function cardNoticeFor(kind: ItemKind, hasUrl: boolean): string {
+  if (!hasUrl) return "가격·시간 같은 자세한 정보는 보여 드리지 못해요. 행사는 제목으로 검색해 확인해 주세요.";
+  if (kind === "park") return "열린 시간과 시설 상태는 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요.";
+  return "가격·평점·영업시간은 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요.";
+}

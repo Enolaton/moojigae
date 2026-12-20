@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { reactErrorMessage, type Reaction } from "@/lib/itinerary";
+import { cardNoticeFor, reactErrorMessage, type ItemKind, type Reaction } from "@/lib/itinerary";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryLabel } from "@/components/category-label";
 
@@ -30,7 +30,7 @@ const REACTION_LABEL: Record<Reaction, string> = { like: "좋아요", dislike: "
  * - 저장이 모두 끝나고 모든 카드에 반응했으면 화면을 새로 읽어 좋아요 수를 보여 준다.
  * 안 누른 카드를 먼저, 보류한 카드는 마지막에 다시 보여 준다.
  */
-export function CardDeck({ cards, initial }: { cards: DeckCardView[]; initial: Record<string, Reaction> }) {
+export function CardDeck({ cards, initial, kind }: { cards: DeckCardView[]; initial: Record<string, Reaction>; kind: ItemKind }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [reactions, setReactions] = useState<Record<string, Reaction>>(initial);
@@ -124,11 +124,7 @@ export function CardDeck({ cards, initial }: { cards: DeckCardView[]; initial: R
             ))}
           </div>
           {/* 행사 카드는 카카오 장소가 아니라 링크가 없고 정보도 카카오가 준 것이 아니다. */}
-          <p className="mt-2 text-xs text-zinc-500">
-            {current.url
-              ? "가격·평점·영업시간은 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요."
-              : "가격·시간 같은 자세한 정보는 보여 드리지 못해요. 행사는 제목으로 검색해 확인해 주세요."}
-          </p>
+          <p className="mt-2 text-xs text-zinc-500">{cardNoticeFor(kind, Boolean(current.url))}</p>
         </div>
       ) : (
         <div className="rounded-lg border border-zinc-300 px-4 py-3 text-sm dark:border-zinc-700">
