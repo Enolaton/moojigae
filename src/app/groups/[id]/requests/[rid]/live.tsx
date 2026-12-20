@@ -8,6 +8,9 @@ import { createClient } from "@/lib/supabase/client";
 const FALLBACK_POLL_MS = 15_000;
 /** 연결이 멀쩡해 보여도 알림을 놓쳤을 때를 대비해, 화면이 보이는 동안 이 간격으로 한 번씩 새로 읽는다(ms). */
 const SAFETY_POLL_MS = 60_000;
+/** 짧은 새로 읽기(이 값 미만)를 이 시간 넘게 이어 가면 느린 간격으로 바꾼다(ms). */
+const SLOW_AFTER_MS = 90_000;
+const SLOW_AFTER_MIN_MS = 5_000;
 /** 탭이 이 시간 넘게 숨어 있다 돌아오면 바로 새로 읽는다(ms). */
 const HIDDEN_REFRESH_MS = 5_000;
 
@@ -19,9 +22,30 @@ const HIDDEN_REFRESH_MS = 5_000;
  * 알림에만 기대지 않고 보조 장치를 둔다: 탭으로 돌아올 때·인터넷이 돌아올 때·연결이 복구될 때 새로 읽고,
  * 연결이 끊겨 있으면 짧은 간격으로, 멀쩡해 보여도 느슨한 간격으로 새로 읽는다.
  */
-export function RequestLive({ requestId, myId }: { requestId: string; myId: string }) {
+export function RequestLive({ requestId, myId, pollMs }: { requestId: string; myId: string; pollMs?: number }) {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 실시간 알림과 별개로, 다른 사람의 진행을 곧 보여 줘야 하는 상태에서는 화면이 보이는 동안 이 간격으로 새로 읽는다.
+  // 실시간 알림이 오지 않는 계정이 있어(2026-12-20 확인: 연결은 되는데 변경이 하나도 오지 않음) 알림에만 기대지 않는다.
+  // 간격이 5초 미만이면 추천 계산을 기다리는 짧은 새로 읽기라, 90초가 지나면 15초 간격으로 늦춘다.
+  useEffect(() => {
+    if (!pollMs) return;
+    const started = Date.now();
+    let stop = false;
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (stop) return;
+      if (document.visibilityState === "visible") router.refresh();
+      const slow = pollMs < SLOW_AFTER_MIN_MS && Date.now() - started > SLOW_AFTER_MS;
+      id = setTimeout(tick, slow ? FALLBACK_POLL_MS : pollMs);
+    };
+    id = setTimeout(tick, pollMs);
+    return () => {
+      stop = true;
+      clearTimeout(id);
+    };
+  }, [pollMs, router]);
 
   useEffect(() => {
     const supabase = createClient();
