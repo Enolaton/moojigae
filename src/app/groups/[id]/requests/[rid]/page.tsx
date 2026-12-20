@@ -17,6 +17,7 @@ import { FirstPlaceForm } from "./first-place-form";
 import { DeadlineCountdown } from "./deadline-countdown";
 import { CancelItemButton, ConfirmCardButton, ReselectForm } from "./item-controls";
 import { RemoveLastButton } from "./remove-last-button";
+import { livePollMs } from "@/lib/live-poll";
 import { RequestLive } from "./live";
 import { ShareButton } from "./share-button";
 import { rateAction, retryRecommendation, voteAction } from "../actions";
@@ -169,6 +170,10 @@ async function RequestDetail({
   const topCards = maxLikes > 0 ? deckCards.filter((c) => (likesOf.get(c.id) ?? 0) === maxLikes) : [];
   const canVote = Boolean(rec) && iAmParticipant && request.status === "recommended";
   const isCreator = request.created_by === myId;
+  // 추천을 계산하는 동안은 상태만 먼저 '추천 완료'가 되고 카드는 10~20초 뒤에 저장된다. 그 사이에는 계산 중으로 보이고, 저장되면 바로 읽어 온다.
+  const computing = request.status === "recommended" && !rec;
+  // 다른 사람의 입력·투표·반응을 기다리는 동안에는 알림이 안 와도 15초 안에 따라잡는다.
+  const pollMs = livePollMs(request.status, Boolean(rec), openItem?.status) ?? undefined;
   const items = itemRows ?? [];
   const candidates = (recResult?.places ?? []).map((p) => ({ place_id: p.place_id, name: p.name }));
   const leader = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 1;
@@ -183,11 +188,11 @@ async function RequestDetail({
 
   return (
     <>
-      <RequestLive requestId={rid} myId={myId} />
+      <RequestLive requestId={rid} myId={myId} pollMs={pollMs} />
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight">{request.target_date}</h1>
         <p className="mt-1 text-sm text-zinc-500">
-          {STATUS_LABEL[request.status] ?? request.status} · 입력 {done}/{rows.length}명
+          {computing ? "추천 계산 중" : (STATUS_LABEL[request.status] ?? request.status)} · 입력 {done}/{rows.length}명
         </p>
         <p className="mt-1 text-xs text-zinc-500">
           {windowLabel(request.start_hour, request.end_hour)} · {purposesLabel(request.purposes)} · 1인 {budgetLabel(request.budget_band)}
@@ -474,7 +479,7 @@ async function RequestDetail({
         </section>
       )}
 
-      {iAmParticipant && allDone && (collecting || request.status === "recommended") && (
+      {iAmParticipant && allDone && !computing && (collecting || request.status === "recommended") && (
         <form action={retryRecommendation.bind(null, rid, id)} className="w-full">
           {recFailed && (
             <p role="alert" className="mb-2 text-center text-sm text-red-600 dark:text-red-400">
