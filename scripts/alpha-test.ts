@@ -144,10 +144,19 @@ function evaluate(p: Persona) {
   const unknown = tickets.filter((k) => k === null).length;
   checks.push({ name: "예산 안", ok: over <= 1, note: `초과 ${over}곳${unknown ? ` · 정보없음 ${unknown}곳` : ""} (${BUDGET_LABEL[p.budget]})` });
 
-  const allAny = p.members.every((x) => x.tolerance === "any");
-  const limit = p.members.some((x) => x.tolerance === "little") ? 20 : 45;
+  // 한도는 사람마다 따로 본다: 적게 20분 · 보통 45분 · 상관없어요는 제한 없음.
+  const LIMIT: Record<string, number> = { little: 20, normal: 45 };
+  const farList: string[] = [];
+  for (const t of top) {
+    const to = geoById.get(t.place_id)!;
+    for (const m of p.members) {
+      const lim = LIMIT[m.tolerance];
+      const min = minutes(geo.get(m.start)!, to);
+      if (lim !== undefined && min > lim) farList.push(`${t.name}(${m.id} ${min}분>${lim}분)`);
+    }
+  }
   const far = Math.max(...top.map((t) => t.max_minutes ?? 0));
-  checks.push({ name: "이동 한도", ok: far <= limit, note: `가장 먼 사람 최대 ${far}분 (한도 ${limit}분)` });
+  checks.push({ name: "이동 한도", ok: farList.length === 0, note: farList.length ? farList.join(", ") : `가장 먼 사람 최대 ${far}분 (사람별 한도 안)` });
 
   const disliked = p.members.flatMap((x) => x.dislikes);
   const bad = top.filter((t) => disliked.some((d) => affinity(d, byId.get(t.place_id)!) >= 0.7));
