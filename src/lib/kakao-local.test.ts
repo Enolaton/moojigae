@@ -170,6 +170,6 @@ describe("searchNearby 키워드·반경", () => {
 
   test("찾는 방법이 없는 종류는 null", async () => {
     mockByRadius({});
-    assert.equal(await findCandidates({ lat: 37.55, lng: 126.94 }, "culture", 30), null);
+    assert.equal(await findCandidates({ lat: 37.55, lng: 126.94 }, "place", 30), null);
   });
 });
