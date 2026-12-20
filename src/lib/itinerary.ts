@@ -69,6 +69,15 @@ export function deferOverflow(list: Nearby[], max: number): Nearby[] {
   return [...keep, ...tail];
 }
 
+/** 여러 검색(술집·포차, 공방·보드게임…, 문화시설·서점·행사)을 번갈아 섞는 종류는 거리 순서가 아니라서 "가까운 순"이라 하지 않는다. */
+export const MIXED_REASON = "가까운 곳 위주로 섞어서 골랐어요";
+const MIXED_KINDS: readonly ItemKind[] = ["drink", "activity", "culture"];
+
+/** 카드에 붙이는 기본 이유: 후보를 섞어 만든 종류는 섞었다고, 하나의 검색(식당·카페·공원)은 가까운 순이라고 한다. */
+export function nearReasonFor(kind: ItemKind, baseName: string): string {
+  return MIXED_KINDS.includes(kind) ? MIXED_REASON : `${baseName}에서 가까운 순이에요`;
+}
+
 /** 쇼핑 첫 카드 묶음에서 가까운 순이 아닐 수 있는 카드에 붙이는 이유(item_cards.reason 은 60자 이하). */
 export const SHOPPING_REASON = "한 종류에 몰리지 않게 섞어서 골랐어요";
 
@@ -77,8 +86,8 @@ export const SHOPPING_REASON = "한 종류에 몰리지 않게 섞어서 골랐�
  * 이유 문구도 거기에 맞춘다. 그 밖의 종류는 pickDeck 그대로다. 다시 선택(pickNextDeck)은 반응 학습이 순서를 정하므로 여기를 거치지 않는다.
  */
 export function firstDeck(kind: ItemKind, found: Nearby[], baseName: string): DeckCard[] {
-  if (kind !== "shopping") return pickDeck(found, baseName);
-  return pickDeck(deferOverflow(found, SHOPPING_GROUP_CAP), baseName, DECK_SIZE, SHOPPING_REASON);
+  if (kind === "shopping") return pickDeck(deferOverflow(found, SHOPPING_GROUP_CAP), baseName, DECK_SIZE, SHOPPING_REASON);
+  return pickDeck(found, baseName, DECK_SIZE, nearReasonFor(kind, baseName));
 }
 
 /** 쇼핑 카드는 한 분류(옷가게 등)가 이만큼을 넘으면 뒤로 미룬다. */
@@ -359,6 +368,7 @@ export function pickNextDeck(
   shown: { name: string; lat: number; lng: number }[],
   tallies: GroupTally[],
   size = DECK_SIZE,
+  nearReason = `${baseName}에서 가까운 순이에요`,
 ): DeckCard[] {
   const seen = new Set(shown.map(cardKey));
   const byGroup = new Map(tallies.map((t) => [t.grp, t]));
@@ -371,7 +381,7 @@ export function pickNextDeck(
     const reaction = groupScore(tally);
     const explore = learning && n.group && !known ? EXPLORE_BONUS : 0;
     const score = reaction + explore - i * DISTANCE_STEP;
-    let reason = `${baseName}에서 가까운 순이에요`;
+    let reason = nearReason;
     if (reaction > 0.2) reason = `모임에서 ${n.group} 반응이 좋았어요`;
     else if (explore > 0 && explore >= Math.abs(reaction)) reason = "아직 못 본 종류예요";
     return { n, score, reason, i };
