@@ -256,6 +256,7 @@ async function RequestDetail({
                 key={openItem.id + ":" + deckCards.length}
                 cards={deckCards.map((c) => ({ id: c.id, name: c.name, address: c.address, url: c.url, label: c.label, reason: c.reason }))}
                 initial={myReactions}
+                kind={openItem.kind as ItemKind}
               />
             ) : (
               <p className="text-sm text-zinc-500">이번 항목에는 반응하지 않아요. 항목이 열린 뒤에 합류했다면 다음 항목부터 함께해요.</p>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -461,4 +461,12 @@ test("nearReasonFor: 섞어 만든 종류는 섞었다고, 하나의 검색은 �
     assert.equal(d.length, 10);
     assert.ok(d.filter((c) => c.reason !== "여러 종류를 보여 드리려고 골랐어요").every((c) => c.reason === MIXED_REASON), k);
   }
+});
+
+test("카드 안내: 공원은 열린 시간·시설 상태, 그 밖에는 가격·평점·영업시간, 링크가 없으면 제목 검색", () => {
+  assert.match(cardNoticeFor("park", true), /열린 시간과 시설 상태/);
+  assert.doesNotMatch(cardNoticeFor("park", true), /평점/);
+  assert.match(cardNoticeFor("restaurant", true), /가격·평점·영업시간/);
+  assert.match(cardNoticeFor("culture", false), /제목으로 검색/);
+  assert.match(cardNoticeFor("park", false), /제목으로 검색/);
 });
