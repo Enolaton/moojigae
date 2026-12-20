@@ -67,6 +67,11 @@ export function eventsToNearby(rows: EventRow[], center: { lat: number; lng: num
   return interleaveNearby([out.map((o) => o.n)]).slice(0, limit);
 }
 
+/** YYYY-MM-DD 에 n년을 더한다. */
+export function addYears(date: string, n: number): string {
+  return `${Number(date.slice(0, 4)) + n}${date.slice(4)}`;
+}
+
 /** 그날(date) 열리는 행사 중 center 근처 후보. 조회가 실패하면 빈 목록(행사가 없어도 문화시설 후보는 보여 준다). */
 export async function eventCandidates(db: SupabaseClient, center: { lat: number; lng: number }, date: string, limit: number): Promise<Nearby[]> {
   const dLat = EVENT_RADIUS_M / 111000;
@@ -77,6 +82,7 @@ export async function eventCandidates(db: SupabaseClient, center: { lat: number;
       .select("title, category, venue, lat, lng")
       .lte("start_date", date)
       .gte("end_date", date)
+      .lte("end_date", addYears(date, 2)) // 2099년까지 열리는 전시처럼 사실상 기한 없는 행사는 뺀다
       .gte("lat", center.lat - dLat)
       .lte("lat", center.lat + dLat)
       .gte("lng", center.lng - dLng)

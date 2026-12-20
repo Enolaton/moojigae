@@ -25,7 +25,8 @@ export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink"
 export const KIND_SEARCH: Partial<Record<ItemKind, NearbySearch | NearbySearch[]>> = {
   restaurant: "FD6",
   cafe: "CE7",
-  drink: "FD6",
+  // 술은 FD6 에서 술집만 거르면 번화가(강남은 45곳 중 1곳)에서 후보가 모자라 키워드("술집", "포차")를 함께 찾아 섞는다.
+  drink: ["FD6", { keyword: "술집" }, { keyword: "포차" }],
   park: { keyword: "공원" },
   // "쇼핑" 만으로는 옷가게가 대부분이라 "소품샵"(생활용품·문구·잡화)을 함께 찾아 번갈아 섞는다(interleave).
   shopping: [{ keyword: "쇼핑" }, { keyword: "소품샵" }],

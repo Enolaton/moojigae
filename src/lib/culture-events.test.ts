@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceM, eventCandidates, eventGroup, eventsToNearby, findKindCandidates, type EventRow } from "./culture-events.ts";
+import { addYears, distanceM, eventCandidates, eventGroup, eventsToNearby, findKindCandidates, type EventRow } from "./culture-events.ts";
 
 const hongdae = { lat: 37.5563, lng: 126.9236 };
 const ev = (title: string, category: string | null, dLat = 0.001, venue: string | null = "홍대 소극장"): EventRow => ({
@@ -74,4 +74,8 @@ test("findKindCandidates: 문화가 아니면 행사를 조회하지 않는다",
     if (realKey === undefined) delete process.env.KAKAO_REST_API_KEY;
     else process.env.KAKAO_REST_API_KEY = realKey;
   }
+});
+
+test("addYears: 날짜에 년을 더한다", () => {
+  assert.equal(addYears("2026-12-20", 2), "2028-12-20");
 });
