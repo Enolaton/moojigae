@@ -123,7 +123,12 @@ export function CardDeck({ cards, initial }: { cards: DeckCardView[]; initial: R
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-zinc-500">가격·평점·영업시간은 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요.</p>
+          {/* 행사 카드는 카카오 장소가 아니라 링크가 없고 정보도 카카오가 준 것이 아니다. */}
+          <p className="mt-2 text-xs text-zinc-500">
+            {current.url
+              ? "가격·평점·영업시간은 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요."
+              : "가격·시간 같은 자세한 정보는 보여 드리지 못해요. 행사는 제목으로 검색해 확인해 주세요."}
+          </p>
         </div>
       ) : (
         <div className="rounded-lg border border-zinc-300 px-4 py-3 text-sm dark:border-zinc-700">
