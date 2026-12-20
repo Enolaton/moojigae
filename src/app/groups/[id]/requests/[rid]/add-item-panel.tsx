@@ -19,7 +19,7 @@ export function AddItemPanel({ groupId, requestId, lastName, deadlineMax }: { gr
       <input type="hidden" name="request_id" value={requestId} />
       <p className="text-xs text-zinc-500">{lastName} 근처에서 후보 카드를 만들어요. 어떤 곳을 더 정할까요?</p>
       <DeadlineField max={deadlineMax} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {ADDABLE_KINDS.map((k) => (
           <button key={k} type="submit" name="kind" value={k} disabled={pending} className={btn}>
             {KIND_LABELS[k]}
