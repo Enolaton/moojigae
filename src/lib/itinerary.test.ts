@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptsKind, acceptsNearby, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { acceptsKind, acceptsNearby, deferOverflow, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -415,4 +415,22 @@ test("acceptsNearby: 문화는 공연장·전시관·미술관·박물관·서�
   assert.ok(!acceptsNearby("culture", mkPark("아트박스 교보문고 강남점", "가정,생활 > 문구,사무용품 > 디자인문구 > 아트박스")));
   assert.deepEqual(parseCategory("문화,예술 > 문화시설 > 전시관"), { group: "전시관", label: "전시관" });
   assert.deepEqual(parseCategory("문화,예술 > 도서 > 서점 > 독립서점"), { group: "서점", label: "서점 · 독립서점" });
+});
+
+test("deferOverflow: 한 분류가 max 를 넘으면 넘는 것은 뒤로 보내고 길이는 그대로", () => {
+  const m = (name: string, group: string): Nearby => ({ name, address: "", lat: 1, lng: 2, url: null, kind_label: "", group });
+  const list = [m("a1", "옷"), m("a2", "옷"), m("a3", "옷"), m("a4", "옷"), m("b1", "소품"), m("a5", "옷"), m("c1", "문구")];
+  const out = deferOverflow(list, 3);
+  assert.equal(out.length, list.length);
+  assert.deepEqual(out.map((n) => n.name), ["a1", "a2", "a3", "b1", "c1", "a4", "a5"]);
+  // 분류가 비어 있으면 세지 않는다
+  const none = [m("x", ""), m("y", ""), m("z", ""), m("w", "")];
+  assert.deepEqual(deferOverflow(none, 2).map((n) => n.name), ["x", "y", "z", "w"]);
+});
+
+test("parseCategory: 상가는 여러 가게가 모인 곳임을 보여 주고 큰 분류는 그대로 둔다", () => {
+  const r = parseCategory("가정,생활 > 상가,아케이드");
+  assert.equal(r.group, "상가,아케이드");
+  assert.equal(r.label, "상가 · 여러 가게가 모인 곳");
+  assert.ok(r.label.length <= 40);
 });

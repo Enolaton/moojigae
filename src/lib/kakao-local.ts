@@ -3,6 +3,8 @@
 
 import {
   acceptsNearby,
+  deferOverflow,
+  SHOPPING_GROUP_CAP,
   interleaveNearby,
   KIND_SEARCH,
   MIN_CANDIDATES,
@@ -132,7 +134,9 @@ async function searchKind(center: { lat: number; lng: number }, kind: ItemKind, 
   const results = await Promise.all(list.map((s) => searchNearby(center, s, accept, limit, radius)));
   const ok = results.filter((r): r is Nearby[] => r !== null);
   if (ok.length === 0) return null;
-  return ok.length === 1 ? ok[0] : interleaveNearby(ok).slice(0, limit);
+  const merged = ok.length === 1 ? ok[0] : interleaveNearby(ok);
+  // 쇼핑은 옷가게가 후보를 휩쓸어 분류당 3곳을 넘는 것은 뒤로 미룬다(지우지 않아 카드 수는 그대로).
+  return (kind === "shopping" ? deferOverflow(merged, SHOPPING_GROUP_CAP) : merged).slice(0, limit);
 }
 
 /**
