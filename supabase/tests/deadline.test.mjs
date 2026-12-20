@@ -27,7 +27,6 @@ let bad = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log("실패:", m); } else console.log("OK:", m); };
 const fails = async (label, sql, part) => { try { await db.exec(sql); bad++; console.log("통과해버림(문제):", label); } catch (e) { const hit = !part || e.message.includes(part); if (!hit) bad++; console.log(hit ? "거부됨 OK:" : "다른 오류(문제):", label, "-", e.message.slice(0, 60)); } };
 const cards = (n) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ name: `가게${i + 1}`, address: "서울", lat: 37.5 + i * 0.001, lng: 127.0, url: `https://place.map.kakao.com/${i + 1}`, label: "한식 · 곰탕", grp: "한식", reason: "가까운 순이에요" })));
-const open = (k = "restaurant", n = 5) => `select public.open_outing_item('${R}','${k}','${cards(n)}'::jsonb)`;
 const sql = (s) => db.exec(s);
 const one = async (s) => (await db.query(s)).rows[0];
 const cid = async (item, ord) => (await one(`select id from public.item_cards where item_id='${item}' and ord=${ord}`)).id;
