@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptsKind, acceptsNearby, deferOverflow, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -433,4 +433,19 @@ test("parseCategory: 상가는 여러 가게가 모인 곳임을 보여 주고 �
   assert.equal(r.group, "상가,아케이드");
   assert.equal(r.label, "상가 · 여러 가게가 모인 곳");
   assert.ok(r.label.length <= 40);
+});
+
+test("firstDeck: 쇼핑은 분류 쏠림을 뒤로 미루고 이유를 맞추며, 다른 종류는 pickDeck 그대로", () => {
+  const m = (name: string, group: string, i: number): Nearby => ({ name, address: "", lat: 37 + i / 1000, lng: 127, url: null, kind_label: group, group });
+  const found = [...Array.from({ length: 8 }, (_, i) => m(`옷${i}`, "의류판매", i)), m("소품1", "생활용품점", 9), m("소품2", "생활용품점", 10), m("문구", "문구,사무용품", 11), m("잡화1", "패션잡화점", 12), m("잡화2", "패션잡화점", 13), m("백화점", "백화점", 14)];
+  const shop = firstDeck("shopping", found, "앞");
+  assert.equal(shop.length, 10);
+  assert.equal(shop.filter((c) => c.grp === "의류판매").length, 4); // 상한 3 + 다른 분류 6곳 뒤에 1곳만 채운다
+  assert.ok(shop.filter((c) => c.reason !== "여러 종류를 보여 드리려고 골랐어요").every((c) => c.reason === SHOPPING_REASON));
+  assert.ok(SHOPPING_REASON.length <= 60);
+  assert.notEqual(SHOPPING_REASON, "여러 종류를 보여 드리려고 골랐어요");
+  for (const k of ["restaurant", "cafe", "drink", "park", "activity", "culture"] as const) {
+    assert.deepEqual(firstDeck(k, found, "앞"), pickDeck(found, "앞"), k);
+  }
+  assert.equal(pickDeck(found, "앞")[5].reason, "앞에서 가까운 순이에요");
 });

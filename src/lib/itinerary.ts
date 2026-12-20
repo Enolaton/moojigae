@@ -69,6 +69,18 @@ export function deferOverflow(list: Nearby[], max: number): Nearby[] {
   return [...keep, ...tail];
 }
 
+/** 쇼핑 첫 카드 묶음에서 가까운 순이 아닐 수 있는 카드에 붙이는 이유(item_cards.reason 은 60자 이하). */
+export const SHOPPING_REASON = "한 종류에 몰리지 않게 섞어서 골랐어요";
+
+/**
+ * 항목을 처음 열 때의 카드 묶음. 쇼핑은 옷가게 같은 한 분류가 몰리지 않게 분류당 SHOPPING_GROUP_CAP 곳을 넘는 것을 뒤로 미루고
+ * 이유 문구도 거기에 맞춘다. 그 밖의 종류는 pickDeck 그대로다. 다시 선택(pickNextDeck)은 반응 학습이 순서를 정하므로 여기를 거치지 않는다.
+ */
+export function firstDeck(kind: ItemKind, found: Nearby[], baseName: string): DeckCard[] {
+  if (kind !== "shopping") return pickDeck(found, baseName);
+  return pickDeck(deferOverflow(found, SHOPPING_GROUP_CAP), baseName, DECK_SIZE, SHOPPING_REASON);
+}
+
 /** 쇼핑 카드는 한 분류(옷가게 등)가 이만큼을 넘으면 뒤로 미룬다. */
 export const SHOPPING_GROUP_CAP = 3;
 
@@ -211,7 +223,7 @@ export interface DeckCard {
  * 가까운 순 후보에서 카드 묶음을 만든다. 처음 EXPLORE_COUNT 장은 서로 다른 큰 분류로 골라 취향을 탐색하고,
  * 나머지는 가까운 순으로 채운다. 카드마다 보여 주는 이유 한 줄을 붙인다. 거리는 보여 주지 않는다(결정 2026-12-10).
  */
-export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE): DeckCard[] {
+export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE, nearReason = `${baseName}에서 가까운 순이에요`): DeckCard[] {
   const card = (n: Nearby, reason: string): DeckCard => ({
     name: n.name,
     address: n.address || null,
@@ -234,7 +246,7 @@ export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE): 
   const near = nearby.filter((n) => !used.has(n));
   return [
     ...explore.map((n) => card(n, "여러 종류를 보여 드리려고 골랐어요")),
-    ...near.map((n) => card(n, `${baseName}에서 가까운 순이에요`)),
+    ...near.map((n) => card(n, nearReason)),
   ].slice(0, size);
 }
 
