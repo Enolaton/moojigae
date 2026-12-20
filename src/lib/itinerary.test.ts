@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -444,8 +444,21 @@ test("firstDeck: 쇼핑은 분류 쏠림을 뒤로 미루고 이유를 맞추며
   assert.ok(shop.filter((c) => c.reason !== "여러 종류를 보여 드리려고 골랐어요").every((c) => c.reason === SHOPPING_REASON));
   assert.ok(SHOPPING_REASON.length <= 60);
   assert.notEqual(SHOPPING_REASON, "여러 종류를 보여 드리려고 골랐어요");
-  for (const k of ["restaurant", "cafe", "drink", "park", "activity", "culture"] as const) {
+  for (const k of ["restaurant", "cafe", "park"] as const) {
     assert.deepEqual(firstDeck(k, found, "앞"), pickDeck(found, "앞"), k);
   }
   assert.equal(pickDeck(found, "앞")[5].reason, "앞에서 가까운 순이에요");
+});
+
+test("nearReasonFor: 섞어 만든 종류는 섞었다고, 하나의 검색은 가까운 순이라고 한다", () => {
+  for (const k of ["drink", "activity", "culture"] as const) assert.equal(nearReasonFor(k, "앞"), MIXED_REASON, k);
+  for (const k of ["restaurant", "cafe", "park"] as const) assert.equal(nearReasonFor(k, "앞"), "앞에서 가까운 순이에요", k);
+  assert.ok(MIXED_REASON.length <= 60);
+  const m = (name: string, i: number): Nearby => ({ name, address: "", lat: 37 + i / 1000, lng: 127, url: null, kind_label: "", group: `g${i}` });
+  const found = Array.from({ length: 10 }, (_, i) => m(`n${i}`, i));
+  for (const k of ["drink", "activity", "culture"] as const) {
+    const d = firstDeck(k, found, "앞");
+    assert.equal(d.length, 10);
+    assert.ok(d.filter((c) => c.reason !== "여러 종류를 보여 드리려고 골랐어요").every((c) => c.reason === MIXED_REASON), k);
+  }
 });

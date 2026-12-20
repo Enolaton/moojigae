@@ -11,6 +11,7 @@ import {
   MAX_CARDS_PER_ITEM,
   parseDeadlineHours,
   firstDeck,
+  nearReasonFor,
   pickNextDeck,
   type GroupTally,
   type ItemKind,
@@ -328,6 +329,7 @@ export async function reselectItemAction(_prev: ItemActionState, form: FormData)
     already.map((c) => ({ name: c.name, lat: Number(c.lat), lng: Number(c.lng) })),
     (Array.isArray(scores) ? scores : []) as GroupTally[],
     RESELECT_SIZE,
+    nearReasonFor(kind as ItemKind, last.name ?? "앞 장소"),
   );
   if (deck.length === 0) return { error: "더 받을 후보가 없어요. 지금까지의 최다 좋아요로 정하거나 항목을 취소해 주세요." };
 
