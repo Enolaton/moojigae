@@ -10,7 +10,7 @@ import {
   KIND_SEARCH,
   MAX_CARDS_PER_ITEM,
   parseDeadlineHours,
-  pickDeck,
+  firstDeck,
   pickNextDeck,
   type GroupTally,
   type ItemKind,
@@ -268,7 +268,7 @@ export async function openItemAction(_prev: ItemActionState, form: FormData): Pr
   const { error } = await supabase.rpc("open_outing_item", {
     p_request_id: where.requestId,
     p_kind: kind,
-    p_cards: pickDeck(found, last.name ?? "앞 장소"),
+    p_cards: firstDeck(kind as ItemKind, found, last.name ?? "앞 장소"),
     p_deadline_hours: deadline.hours,
   });
   if (error) return itemError("open_outing_item", error, where.here, "항목을 열지 못했어요.");

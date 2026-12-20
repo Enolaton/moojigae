@@ -52,6 +52,38 @@ export function interleaveNearby(lists: Nearby[][]): Nearby[] {
   return out;
 }
 
+/**
+ * 목록의 순서를 지키되, 같은 큰 분류(group)가 max 곳을 넘으면 넘는 것은 지우지 않고 맨 뒤로 보낸다.
+ * 쇼핑처럼 한 분류(옷가게)가 후보를 휩쓰는 종류에서 처음 카드가 다양하게 나오게 한다. 길이는 그대로라 카드 수는 줄지 않는다.
+ */
+export function deferOverflow(list: Nearby[], max: number): Nearby[] {
+  const count = new Map<string, number>();
+  const keep: Nearby[] = [];
+  const tail: Nearby[] = [];
+  for (const n of list) {
+    const used = count.get(n.group) ?? 0;
+    if (n.group && used >= max) tail.push(n);
+    else keep.push(n);
+    count.set(n.group, used + 1);
+  }
+  return [...keep, ...tail];
+}
+
+/** 쇼핑 첫 카드 묶음에서 가까운 순이 아닐 수 있는 카드에 붙이는 이유(item_cards.reason 은 60자 이하). */
+export const SHOPPING_REASON = "한 종류에 몰리지 않게 섞어서 골랐어요";
+
+/**
+ * 항목을 처음 열 때의 카드 묶음. 쇼핑은 옷가게 같은 한 분류가 몰리지 않게 분류당 SHOPPING_GROUP_CAP 곳을 넘는 것을 뒤로 미루고
+ * 이유 문구도 거기에 맞춘다. 그 밖의 종류는 pickDeck 그대로다. 다시 선택(pickNextDeck)은 반응 학습이 순서를 정하므로 여기를 거치지 않는다.
+ */
+export function firstDeck(kind: ItemKind, found: Nearby[], baseName: string): DeckCard[] {
+  if (kind !== "shopping") return pickDeck(found, baseName);
+  return pickDeck(deferOverflow(found, SHOPPING_GROUP_CAP), baseName, DECK_SIZE, SHOPPING_REASON);
+}
+
+/** 쇼핑 카드는 한 분류(옷가게 등)가 이만큼을 넘으면 뒤로 미룬다. */
+export const SHOPPING_GROUP_CAP = 3;
+
 /** 후보를 찾는 첫 반경(m). 후보가 MIN_CANDIDATES 곳 미만이면 WIDE_RADIUS_M 로 한 번 더 찾는다. */
 export const SEARCH_RADIUS_M = 1000;
 export const WIDE_RADIUS_M = 2000;
@@ -95,6 +127,8 @@ export function parseCategory(categoryName: unknown): { group: string; label: st
   // 문화: 문화시설은 3단계(공연장·전시관·미술관·박물관)를, 서점은 종류(독립서점·중고서점 등)와 상관없이 "서점"을 큰 분류로 쓴다.
   if (top === "문화시설" && detail) return { group: detail, label: detail };
   if (top === "도서" && detail === "서점") return { group: "서점", label: parts[3] ? `서점 · ${parts[3]}` : "서점" };
+  // 상가는 가게 하나가 아니라 여러 가게가 모인 곳이라 카드에서 알 수 있게 풀어 쓴다(group 은 그대로 둔다).
+  if (top === "상가,아케이드") return { group: top, label: "상가 · 여러 가게가 모인 곳" };
   // 체험: 여가시설(보드카페·방탈출카페)·미술,공예(도자기·가죽공예 등)는 2단계가 너무 넓어 3단계를 큰 분류로 쓰고, 사진은 즉석사진(포토부스)만 따로 묶는다.
   if (top === "여가시설" && detail) return { group: detail, label: detail };
   if (top === "미술,공예") return { group: detail || top, label: detail || "공방·공예" };
@@ -189,7 +223,7 @@ export interface DeckCard {
  * 가까운 순 후보에서 카드 묶음을 만든다. 처음 EXPLORE_COUNT 장은 서로 다른 큰 분류로 골라 취향을 탐색하고,
  * 나머지는 가까운 순으로 채운다. 카드마다 보여 주는 이유 한 줄을 붙인다. 거리는 보여 주지 않는다(결정 2026-12-10).
  */
-export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE): DeckCard[] {
+export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE, nearReason = `${baseName}에서 가까운 순이에요`): DeckCard[] {
   const card = (n: Nearby, reason: string): DeckCard => ({
     name: n.name,
     address: n.address || null,
@@ -212,7 +246,7 @@ export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE): 
   const near = nearby.filter((n) => !used.has(n));
   return [
     ...explore.map((n) => card(n, "여러 종류를 보여 드리려고 골랐어요")),
-    ...near.map((n) => card(n, `${baseName}에서 가까운 순이에요`)),
+    ...near.map((n) => card(n, nearReason)),
   ].slice(0, size);
 }
 
