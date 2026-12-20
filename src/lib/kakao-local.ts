@@ -132,7 +132,7 @@ async function searchKind(center: { lat: number; lng: number }, kind: ItemKind, 
   const results = await Promise.all(list.map((s) => searchNearby(center, s, accept, limit, radius)));
   const ok = results.filter((r): r is Nearby[] => r !== null);
   if (ok.length === 0) return null;
-  return ok.length === 1 ? ok[0] : interleaveNearby(ok).slice(0, limit);
+  return (ok.length === 1 ? ok[0] : interleaveNearby(ok)).slice(0, limit);
 }
 
 /**
