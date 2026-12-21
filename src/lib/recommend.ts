@@ -327,8 +327,16 @@ function personPreference(p: Person, place: PlaceInfo): number {
 /** 한 명이라도 피하고 싶은 것이 이 장소의 뚜렷한 특징이면 후보에서 뺀다. */
 export const DISLIKE_VETO = 0.7;
 
+/**
+ * 분류·태그로 정해져 장소의 뚜렷한 특징이 되는 취향 항목. 이 항목만 싫어요로 후보에서 뺀다.
+ * 카페·맛집·쇼핑·영화·공연·액티비티·체험은 결제 비중으로 어림하는데, 나누는 기준(0.12~0.5)이 작아 번화가는 대부분 1.0 이 된다.
+ * 2026-12-21 '쇼핑 싫어요' 하나가 118곳 중 61곳(홍대·합정·성수 등 번화가)을 후보에서 지워 맛집 모임 추천에서 홍대가 사라졌다.
+ * 그런 항목은 후보에서 빼지 않고 취향 점수(personPreference)에서만 깎는다.
+ */
+export const VETO_INTERESTS: readonly string[] = ["공원·산책", "전시·미술관", "서점·도서관", "야경"];
+
 export function vetoedBy(people: Person[], place: PlaceInfo): Person | null {
-  return people.find((p) => p.dislikes.some((i) => affinity(i, place) >= DISLIKE_VETO)) ?? null;
+  return people.find((p) => p.dislikes.some((i) => VETO_INTERESTS.includes(i) && affinity(i, place) >= DISLIKE_VETO)) ?? null;
 }
 
 // ---------------------------------------------------------------- W 날씨

@@ -11,12 +11,14 @@ import {
   BUDGET_TIGHT_BAND,
   budgetScore,
   congestionScore,
+  DISLIKE_VETO,
   overBudgetPenalty,
   PURPOSE_INTERESTS,
   purposeScore,
   scorePlaces,
   shortlist,
   ticketOf,
+  vetoedBy,
   weatherBlocked,
   weatherScore,
   WEIGHTS,
@@ -205,6 +207,23 @@ test("비선호가 뚜렷한 장소는 한 명만 싫어해도 제외한다", ()
   const r = scorePlaces(base([park, street], [person({ id: "a" }), person({ id: "b", dislikes: ["공원·산책"] })]));
   assert.deepEqual(r.ranked.map((x) => x.place_id), [2]);
   assert.equal(r.excluded.dislike, 1);
+});
+
+test("결제 비중으로 어림하는 비선호(쇼핑 등)는 번화가를 후보에서 빼지 않고 점수만 깎는다", () => {
+  // 쇼핑 업종 결제가 몰린 번화가는 쇼핑 어울림이 1.0 이어도 후보에 남는다
+  const busy = place({ id: 1, cmrcl_by_category: [{ lrg: "유통", mid: "백화점", cnt: 100 }, { lrg: "음식", mid: "한식", cnt: 50 }] });
+  assert.ok(affinity("쇼핑", busy) >= DISLIKE_VETO);
+  assert.equal(vetoedBy([person({ id: "a", dislikes: ["쇼핑"] })], busy), null);
+  const r = scorePlaces(base([busy, place({ id: 2 })], [person({ id: "a", dislikes: ["쇼핑"] })]));
+  assert.equal(r.ranked.length, 2);
+  assert.equal(r.excluded.dislike, 0);
+  // 같은 사람이 쇼핑을 싫어하지 않을 때보다 취향 점수는 낮다
+  const likes = scorePlaces(base([busy], [person({ id: "a" })])).ranked[0].parts.P as number;
+  const dislikes = scorePlaces(base([busy], [person({ id: "a", dislikes: ["쇼핑"] })])).ranked[0].parts.P as number;
+  assert.ok(dislikes < likes, `${dislikes} < ${likes}`);
+  // 분류·태그로 정해지는 항목(공원·산책, 전시·미술관, 서점·도서관, 야경)은 그대로 후보에서 뺀다
+  const night = place({ id: 3, tags: ["야경"] });
+  assert.ok(vetoedBy([person({ id: "a", dislikes: ["야경"] })], night));
 });
 
 test("비 오는 날 야외 장소는 후보에서 빠진다", () => {
