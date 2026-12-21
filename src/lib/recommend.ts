@@ -18,7 +18,7 @@ export const WEIGHTS: Record<GroupType, Weights> = {
   solo: { C: 0.18, A: 0.18, P: 0.4, D: 0.05, W: 0.07, B: 0.12 },
   date: { C: 0.22, A: 0.16, P: 0.3, D: 0.15, W: 0.07, B: 0.1 },
   friends: { C: 0.13, A: 0.18, P: 0.3, D: 0.2, W: 0.06, B: 0.13 },
-  family: { C: 0.22, A: 0.15, P: 0.33, D: 0.1, W: 0.1, B: 0.1 },
+  family: { C: 0.21, A: 0.19, P: 0.33, D: 0.1, W: 0.08, B: 0.09 },
 };
 
 export const PART_LABEL: Record<PartKey, string> = {
