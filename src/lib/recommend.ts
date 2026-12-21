@@ -9,12 +9,16 @@ export type GroupType = "family" | "friends" | "date" | "solo";
 export type PartKey = "C" | "A" | "P" | "D" | "W" | "B";
 export type Weights = Record<PartKey, number>;
 
-/** 그룹 유형별 기본 가중치(시작값). 실제 계산에는 선택된 조건에 따라 adjustWeights 가 조정한 값을 쓴다. */
+/**
+ * 그룹 유형별 기본 가중치(시작값). 실제 계산에는 선택된 조건에 따라 adjustWeights 가 조정한 값을 쓴다.
+ * 사용자가 직접 고른 값 가운데 취향 P 와 예산 B 의 비중을 높였다(이동 D 는 그대로). 수집 데이터에서 오는 연령대 소비 A·혼잡도 C·날씨 W 는
+ * 모임이 입력한 조건보다 앞서지 않게 낮췄다(2026-12-21. 이전 값: P 0.2~0.3, A 0.2~0.25, B 0.05~0.1). 페르소나 결과는 docs/PERSONAS.md.
+ */
 export const WEIGHTS: Record<GroupType, Weights> = {
-  solo: { C: 0.2, A: 0.25, P: 0.3, D: 0.05, W: 0.1, B: 0.1 },
-  date: { C: 0.25, A: 0.2, P: 0.2, D: 0.15, W: 0.1, B: 0.1 },
-  friends: { C: 0.15, A: 0.25, P: 0.2, D: 0.2, W: 0.1, B: 0.1 },
-  family: { C: 0.25, A: 0.2, P: 0.25, D: 0.1, W: 0.15, B: 0.05 },
+  solo: { C: 0.18, A: 0.18, P: 0.4, D: 0.05, W: 0.07, B: 0.12 },
+  date: { C: 0.22, A: 0.16, P: 0.3, D: 0.15, W: 0.07, B: 0.1 },
+  friends: { C: 0.13, A: 0.18, P: 0.3, D: 0.2, W: 0.06, B: 0.13 },
+  family: { C: 0.22, A: 0.15, P: 0.33, D: 0.1, W: 0.1, B: 0.1 },
 };
 
 export const PART_LABEL: Record<PartKey, string> = {

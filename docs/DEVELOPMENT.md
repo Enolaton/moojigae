@@ -132,7 +132,7 @@ supabase secrets set SEOUL_API_KEY=<키> COLLECTOR_SECRET=<임의의 긴 문자�
 
 ## 추천 가중치 조정
 
-점수식은 여섯 항목(혼잡도 C, 연령대 소비 A, 취향 P, 이동 D, 날씨 W, 예산 B)의 가중합이다. 기본 가중치는 모임 목적별 표(`WEIGHTS`, `src/lib/recommend.ts`)이고, `adjustWeights()` 가 선택된 조건에 따라 항목별 배수를 곱한 뒤 합이 1 이 되게 다시 맞춘다. 조정한 항목과 이유는 `recommendations.result.meta.adjustments` 에 저장되어 결과 화면에 보인다. 이유 문장은 개인을 가리키지 않는다(결과는 그룹원 모두와 공유 링크로 보이기 때문).
+점수식은 여섯 항목(혼잡도 C, 연령대 소비 A, 취향 P, 이동 D, 날씨 W, 예산 B)의 가중합이다. 기본 가중치는 모임 목적별 표(`WEIGHTS`, `src/lib/recommend.ts`)이고, `adjustWeights()` 가 선택된 조건에 따라 항목별 배수를 곱한 뒤 합이 1 이 되게 다시 맞춘다. 조정한 항목과 이유는 `recommendations.result.meta.adjustments` 에 저장되어 결과 화면에 보인다. 이유 문장은 개인을 가리키지 않는다(결과는 그룹원 모두와 공유 링크로 보이기 때문). 기본값은 사용자가 입력하는 취향 P·예산 B 에 더 큰 비중을 두고, 수집 데이터인 A·C·W 를 낮췄다(2026-12-21, 전후 비교는 `docs/PERSONAS.md`).
 
 | 항목 | 조건 | 배수 |
 | --- | --- | --- |
