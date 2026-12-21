@@ -103,6 +103,9 @@ label[class*="cursor-pointer"]:has(:focus-visible) {
     --like-fg: #e1f5ee;
     --like-border: #0f6e56;
     --like-bg-hover: #0f6e56;
+    /* 보조 글자(text-zinc-500)는 어두운 배경(#0a0a0a)에서 대비가 4.1:1이라 권장 4.5:1에 못 미친다.
+       화면 곳곳(약 100곳)의 보조 글자를 한꺼번에 zinc-400(#a1a1aa, 약 7.7:1)으로 올린다. 이 색은 글자에만 쓰고 있다. */
+    --color-zinc-500: #a1a1aa;
   }
 }
 
