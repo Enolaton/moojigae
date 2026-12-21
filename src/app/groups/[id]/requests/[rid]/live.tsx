@@ -27,7 +27,8 @@ export function RequestLive({ requestId, myId, pollMs }: { requestId: string; my
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 실시간 알림과 별개로, 다른 사람의 진행을 곧 보여 줘야 하는 상태에서는 화면이 보이는 동안 이 간격으로 새로 읽는다.
-  // 실시간 알림이 오지 않는 계정이 있어(2026-12-20 확인: 연결은 되는데 변경이 하나도 오지 않음) 알림에만 기대지 않는다.
+  // 실시간 알림이 늦거나 놓칠 수 있어(2026-12-20 운영에서 한 번 10초 넘게 걸림, 같은 시각 직접 구독은 1초 만에 받음.
+  // 12-21 재측정에서는 몇 분 열어 둔 화면도 4~6초 안에 반영돼 원인은 못 찾음) 알림에만 기대지 않는다.
   // 간격이 5초 미만이면 추천 계산을 기다리는 짧은 새로 읽기라, 90초가 지나면 15초 간격으로 늦춘다.
   useEffect(() => {
     if (!pollMs) return;
