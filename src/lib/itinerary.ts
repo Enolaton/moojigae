@@ -158,6 +158,13 @@ export function acceptsKind(kind: ItemKind, group: string): boolean {
 
 const NOT_PARK_NAME = /주차장|화장실|매표소|관리사무소|입구|체육관|도서관|어린이집|음수대|시설물/;
 
+/**
+ * 카카오 분류가 "여행 > 공원"뿐이고 세부 분류(도시근린공원 등)가 없는 곳은 공원이 아닌 가게도 섞여 있다.
+ * 2026-12-21 명동 근처에서 "하나플레이파크"·"녹녹타임워크 명동"·"윈 리조트마카오"가 모두 "여행 > 공원"으로 내려왔다(카카오 쪽 분류).
+ * 그런 곳은 이름에 공원다운 말이 있을 때만 받는다. 세부 분류가 있으면("공원 · 도시근린공원") 이름과 상관없이 받는다("서울광장").
+ */
+const PARK_LIKE_NAME = /공원|광장|숲|쉼터|정원|마당|공터|기억의터|둘레길|산책|수목원|식물원|생태|습지|놀이터|녹지|호수|한강|천변|근린/;
+
 /** 체험으로 받는 큰 분류(parseCategory 가 정한 group). 화랑·골동품·액자·화방(미술,공예의 다른 3단계)과 만화방·사진관은 받지 않는다. */
 const ACTIVITY_GROUPS = ["보드카페", "방탈출카페", "도자기", "목공예", "가죽공예", "수예,자수", "전통공예", "미술,공예", "즉석사진"];
 const NOT_ACTIVITY_NAME = /갤러리|화랑|미술관|박물관|전시관|액자|표구|골동|주차장|관리|본사/;
@@ -180,7 +187,7 @@ const TENANT_NAME = /(백화점|아울렛|지하쇼핑센터|지하상가)\s*\S*
  * 음수대·벤치 같은 시설이라 받지 않는다). 시설 이름(주차장·화장실 등)도 뺀다. 나머지는 큰 분류로 거른다.
  */
 export function acceptsNearby(kind: ItemKind, n: Nearby): boolean {
-  if (kind === "park") return n.group === "공원" && !NOT_PARK_NAME.test(n.name);
+  if (kind === "park") return n.group === "공원" && !NOT_PARK_NAME.test(n.name) && (n.kind_label !== "공원" || PARK_LIKE_NAME.test(n.name));
   if (kind === "culture") return CULTURE_GROUPS.includes(n.group) && !(n.categoryName ?? "").includes("종교서점") && !NOT_CULTURE_NAME.test(n.name);
   if (kind === "activity") return ACTIVITY_GROUPS.includes(n.group) && !NOT_ACTIVITY_NAME.test(n.name);
   if (kind === "shopping") return (n.categoryName ?? "").startsWith("가정,생활") && SHOPPING_GROUPS.includes(n.group) && !NOT_SHOP_NAME.test(n.name) && !(n.group !== "백화점" && TENANT_NAME.test(n.name));

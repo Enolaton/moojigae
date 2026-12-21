@@ -324,6 +324,20 @@ test("parseCategory: 공원은 분류 위치와 상관없이 공원으로 묶고
   assert.deepEqual(parseCategory("음식점 > 한식 > 곰탕"), { group: "한식", label: "한식 · 곰탕" });
 });
 
+test("acceptsNearby: 세부 분류 없이 '여행 > 공원'뿐인 곳은 이름이 공원다울 때만 받는다(카카오가 가게를 공원으로 분류한다)", () => {
+  // 2026-12-21 명동 근처에서 실제로 공원 카드에 섞여 나온 곳(카카오 분류가 "여행 > 공원")
+  assert.ok(!acceptsNearby("park", mkPark("하나플레이파크", "여행 > 공원")));
+  assert.ok(!acceptsNearby("park", mkPark("녹녹타임워크 명동", "여행 > 공원")));
+  assert.ok(!acceptsNearby("park", mkPark("윈 리조트마카오", "여행 > 공원")));
+  // 같은 응답의 진짜 공원은 그대로 받는다
+  for (const name of ["명동문화공원", "남산예장공원", "청계천한빛공원", "다동공원", "서린공원", "일본군'위안부'기억의터"]) {
+    assert.ok(acceptsNearby("park", mkPark(name, "여행 > 공원")), name);
+  }
+  // 세부 분류가 있으면 이름에 공원이 없어도 받는다
+  assert.ok(acceptsNearby("park", mkPark("서울광장", "여행 > 공원 > 도시근린공원")));
+  assert.ok(acceptsNearby("park", mkPark("을지로역시민쉼터", "여행 > 공원 > 도시근린공원")));
+});
+
 test("acceptsNearby: 공원은 분류에 공원이 있고 시설 이름이 아닌 것만 받는다", () => {
   assert.ok(acceptsNearby("park", mkPark("서울숲", "여행 > 공원 > 도시근린공원")));
   assert.ok(acceptsNearby("park", mkPark("뚝섬한강공원", "여행 > 관광,명소 > 공원 > 한강시민공원")));
