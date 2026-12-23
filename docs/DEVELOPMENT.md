@@ -41,7 +41,7 @@ npm run dev                         # http://localhost:3000
 
 | 구분 | 테이블 |
 | --- | --- |
-| 공공데이터 수집 (쓰기는 service role 만) | `places`, `snapshots`, `latest_snapshots`(view), `events` |
+| 공공데이터 수집 (쓰기는 service role 만) | `places`, `snapshots`, `latest_snapshots`(view), `place_commerce_24h`(view, 최근 24시간 상권·결제 합산), `events` |
 | 서비스 | `profiles`, `groups`, `group_members`, `outing_requests`, `request_participants`, `request_inputs`, `recommendations`, `votes` |
 | 일정 항목 | `outing_items`(코스의 항목), `item_voters`(항목이 열릴 때 고정한 투표자), `item_cards`(카드 후보), `item_reactions`(카드 반응), `congestion_hourly`(혼잡도 요약) |
 
@@ -168,7 +168,9 @@ supabase secrets set SEOUL_API_KEY=<키> COLLECTOR_SECRET=<임의의 긴 문자�
 
 ### 결제 단가의 한계와 누적 단가 검토 (2026-12-08)
 
-현재 예산 점수는 최신 스냅샷 1건의 "결제 1건당 평균 금액"(`ticketOf`)을 쓴다. 스냅샷 3.2일치(18,461행)로 검토한 결과:
+**2026-12-23 변경:** 업종 비중·연령대 소비·객단가는 최신 1건이 아니라 `place_commerce_24h`(최근 24시간 합산)를 쓴다. 합산을 읽지 못하면 최신 1건으로 계속한다. 흔들림 측정은 `PERSONAS.md`. 아래는 합산 전(2026-12-08)의 검토이며, "결제 1건 단가는 1인 지출이 아니다"라는 한계는 그대로다.
+
+당시 예산 점수는 최신 스냅샷 1건의 "결제 1건당 평균 금액"(`ticketOf`)을 썼다. 스냅샷 3.2일치(18,461행)로 검토한 결과:
 
 - **최신 1건 단가는 불안정하다.** 스냅샷끼리 변동계수 중앙값이 0.74이고, 신림역 8.5만 → 누적 2.0만, 신논현역 22.8만 → 6.5만처럼 크게 바뀐다. 4만 상한에서 15곳, 7만 상한에서 8곳의 예산 판정이 갈린다. 누적(총 금액 ÷ 총 건수)이 더 안정적이다.
 - **결제 1건 단가는 1인 지출이 아니다(구조적 한계).** 4명이 한 번에 결제하면 4배로 보이고, 몇 명이 낸 결제인지는 알 수 없다. 서울시 응답도 금액이 정확한 값이 아니라 최소·최대 구간이다. 그래서 "1인 예산"과 비교하는 근거가 약하다. 누적 단가를 요약 테이블로 만들어도 이 한계는 사라지지 않고, 누적하면 더 정확해 보이는 착시만 생긴다. 사용자에게는 '결제 평균'이 아니라 '대략적인 가격대'로 보여 주고, 예산 항목의 비중을 크게 키우지 않는다.
