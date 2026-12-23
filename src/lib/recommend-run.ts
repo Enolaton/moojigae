@@ -267,7 +267,7 @@ async function compute(
   userIds: string[],
   exclude: Set<number>,
 ): Promise<string> {
-  const [{ data: group }, { data: inputs }, { data: profiles }, { data: members }, { data: places }, { data: snaps }] =
+  const [{ data: group }, { data: inputs }, { data: profiles }, { data: members }, { data: places }, { data: snaps }, commerce] =
     await Promise.all([
       db.from("groups").select("type").eq("id", request.group_id).single(),
       db.from("request_inputs").select("user_id, start_lat, start_lng, mood, travel_tolerance").eq("request_id", request.id),
@@ -277,6 +277,8 @@ async function compute(
       db.from("latest_snapshots").select(
         "place_id, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max, temp, precipitation, precpt_type, pm10, pm25, air_idx, weather_alerts",
       ),
+      // 상권·결제는 10분치로는 표본이 작아 최근 24시간 합산을 쓴다.
+      db.from("place_commerce_24h").select("place_id, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max"),
     ]);
   if (!group || !inputs || !profiles || !places || !snaps) {
     const failed = [
@@ -317,6 +319,9 @@ async function compute(
   if (people.length !== userIds.length) throw new Error(`입력이 빠진 참여자가 있어요(${people.length}/${userIds.length}명)`);
 
   const snapOf = new Map(snaps.map((s) => [s.place_id, s]));
+  // 합산을 읽지 못해도 추천은 최신 값으로 계속한다(마이그레이션 적용 전 배포 포함).
+  if (commerce.error) console.error("place_commerce_24h 조회 실패, 최신 상권 값을 씁니다:", commerce.error.message);
+  const commerceOf = new Map((commerce.data ?? []).map((c) => [c.place_id, c]));
 
   // 혼잡도: 일정 날짜의 요일·시각 구간에 맞춰 누적 기록(congestion_hourly)에서 추정한다. 현재 값으로 대신하지 않는다.
   const window = hourWindow(request.start_hour, request.end_hour);
@@ -329,6 +334,7 @@ async function compute(
     const s = snapOf.get(p.id);
     if (!s || p.lat === null || p.lng === null) return []; // 실시간 데이터가 없는 장소는 추천하지 않는다
     const cg = congestion.get(p.id) ?? null;
+    const cm = commerceOf.get(p.id) ?? s;
     return [
       {
         id: p.id,
@@ -338,11 +344,11 @@ async function compute(
         congest_lvl: cg?.level ?? null,
         congest_avg: cg?.avg ?? null,
         congest_days: cg?.days ?? null,
-        cmrcl_age_rate: s.cmrcl_age_rate,
-        cmrcl_by_category: s.cmrcl_by_category,
-        pay_cnt: s.pay_cnt,
-        pay_amt_min: s.pay_amt_min === null ? null : Number(s.pay_amt_min),
-        pay_amt_max: s.pay_amt_max === null ? null : Number(s.pay_amt_max),
+        cmrcl_age_rate: cm.cmrcl_age_rate,
+        cmrcl_by_category: cm.cmrcl_by_category,
+        pay_cnt: cm.pay_cnt,
+        pay_amt_min: cm.pay_amt_min === null ? null : Number(cm.pay_amt_min),
+        pay_amt_max: cm.pay_amt_max === null ? null : Number(cm.pay_amt_max),
         temp: weatherOn && s.temp !== null ? Number(s.temp) : null,
         precipitation: weatherOn && s.precipitation !== null ? Number(s.precipitation) : null,
         precpt_type: weatherOn ? s.precpt_type : null,
