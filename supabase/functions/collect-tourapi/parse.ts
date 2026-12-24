@@ -27,12 +27,19 @@ export interface Page {
   totalCount: number;
 }
 
+// 오류 문구에는 인증키가 든 요청 주소가 섞여 올 수 있다. 먼저 자르면 키가 중간에서 끊겨
+// 호출부의 가리기와 일치하지 않으므로, 가린 뒤에 자른다.
+const errorText = (v: unknown): string =>
+  String(v)
+    .replace(/(\bservice(?:Key)?=)[^&\s"'<]+/gi, "$1***")
+    .slice(0, 120);
+
 /** 응답 JSON 한 페이지를 읽는다. 오류 코드나 형식이 다르면 TourApiError. */
 export function parsePage(json: unknown): Page {
   const res = (json as { response?: { header?: { resultCode?: string; resultMsg?: string }; body?: Record<string, unknown> } })?.response;
   const code = res?.header?.resultCode;
   if (code === undefined) throw new TourApiError("FORMAT", "응답 형식이 달라요");
-  if (code !== "0000") throw new TourApiError(code, String(res?.header?.resultMsg ?? "").slice(0, 120));
+  if (code !== "0000") throw new TourApiError(code, errorText(res?.header?.resultMsg ?? ""));
   const body = res?.body ?? {};
   const items = (body.items as { item?: unknown } | string | undefined);
   const raw = typeof items === "object" && items !== null ? items.item : undefined;
