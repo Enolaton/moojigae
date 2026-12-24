@@ -121,6 +121,33 @@ test("일시 오류 응답(형식 오류·ERROR-500)은 재시도한다", async 
   }
 });
 
+test("재시도는 다른 장소를 한 번씩 부른 뒤에 하고, 시간이 다 되면 앞선 오류를 남긴다", async () => {
+  const order: string[] = [];
+  const { deps } = makeDeps(async (cd) => {
+    order.push(cd);
+    if (order.length === 1) throw new Error("reset");
+    return forArea(cd);
+  });
+  const places = [1, 2, 3].map((n) => ({ id: n, area_cd: `POI00${n}` }));
+  const r = await collect(places, deps, { concurrency: 1 });
+  assert.deepEqual(order, ["POI001", "POI002", "POI003", "POI001"]);
+  assert.equal(r.saved, 3);
+
+  let t = 0;
+  const late = await collect(
+    [{ id: 1, area_cd: "POI001" }],
+    {
+      fetchXml: async () => {
+        t += 200_000;
+        throw new Error("reset");
+      },
+      saveRows: async () => {},
+      now: () => new Date(Date.UTC(2026, 11, 4) + t),
+    },
+  );
+  assert.match(late.failed[0].error, /reset/);
+});
+
 test("한 묶음 저장이 실패해도 나머지를 저장하고 오류를 알린다", async () => {
   let n = 0;
   const saved: SnapshotRow[][] = [];

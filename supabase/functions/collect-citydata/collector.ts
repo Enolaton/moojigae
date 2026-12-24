@@ -73,30 +73,43 @@ export async function collect(
     }
   }
 
-  async function one(place: Place): Promise<void> {
-    let lastError: unknown = new Error("TIME_LIMIT: 시간 제한으로 호출하지 못했습니다.");
-    for (let attempt = 0; attempt <= retries && !timeUp(); attempt++) {
-      try {
-        const parsed = parseCityData(await deps.fetchXml(place.area_cd));
-        // 샘플 키는 어떤 요청에도 POI009 를 돌려준다. 다른 장소의 데이터가 섞여 들어가지 않게 막는다.
-        if (parsed.areaCd !== place.area_cd) {
-          throw new CityDataError("AREA_MISMATCH", `요청 ${place.area_cd} ≠ 응답 ${parsed.areaCd}`);
-        }
-        pending.push({ place_id: place.id, collected_at: collectedAt, ...parsed.snapshot, raw: null });
-        if (pending.length >= batchSize) await flush();
-        return;
-      } catch (e) {
-        lastError = e;
-        // 형식은 맞는데 없는 장소·다른 장소인 경우는 다시 불러도 같다.
-        if (e instanceof CityDataError && !TRANSIENT.test(e.code)) break;
+  // 실패한 곳은 바로 다시 부르지 않고 맨 뒤로 보낸다. 실측에서 실패가 회차 앞쪽 장소에 몰려, 곧바로 부르면 같은 상황을 만난다.
+  interface Job {
+    place: Place;
+    attempt: number;
+    lastError?: unknown;
+  }
+  const queue: Job[] = places.map((place) => ({ place, attempt: 0 }));
+  const fail = (job: Job) =>
+    failed.push({
+      area_cd: job.place.area_cd,
+      error: message(job.lastError ?? new Error("TIME_LIMIT: 시간 제한으로 호출하지 못했습니다.")),
+    });
+
+  async function run(job: Job): Promise<void> {
+    const { place } = job;
+    try {
+      const parsed = parseCityData(await deps.fetchXml(place.area_cd));
+      // 샘플 키는 어떤 요청에도 POI009 를 돌려준다. 다른 장소의 데이터가 섞여 들어가지 않게 막는다.
+      if (parsed.areaCd !== place.area_cd) {
+        throw new CityDataError("AREA_MISMATCH", `요청 ${place.area_cd} ≠ 응답 ${parsed.areaCd}`);
       }
+      pending.push({ place_id: place.id, collected_at: collectedAt, ...parsed.snapshot, raw: null });
+      if (pending.length >= batchSize) await flush();
+    } catch (e) {
+      const next = { place, attempt: job.attempt + 1, lastError: e };
+      // 형식은 맞는데 없는 장소·다른 장소인 경우는 다시 불러도 같다.
+      const transient = !(e instanceof CityDataError) || TRANSIENT.test(e.code);
+      if (transient && next.attempt <= retries) queue.push(next);
+      else fail(next);
     }
-    failed.push({ area_cd: place.area_cd, error: message(lastError) });
   }
 
-  const queue = [...places];
   const workers = Array.from({ length: Math.max(1, Math.min(concurrency, queue.length)) }, async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) await one(p);
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      if (timeUp()) fail(job);
+      else await run(job);
+    }
   });
   await Promise.all(workers);
   await flush();
