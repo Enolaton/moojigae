@@ -146,6 +146,20 @@ describe("searchNearby 키워드·반경", () => {
     assert.equal(r?.length, 2);
   });
 
+  test("가까운 순으로 3곳이 안 되면 관련도순으로 더 찾아 덧붙인다", async () => {
+    const sorts: string[] = [];
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const sort = new URL(String(input)).searchParams.get("sort") ?? "";
+      sorts.push(sort);
+      const names = sort === "accuracy" ? [["먼공원", "37.56"], ["가까운공원", "37.551"], ["공원0", "37.55"]] : [["공원0", "37.55"]];
+      const documents = names.map(([place_name, y]) => ({ place_name, x: "126.94", y, category_name: "여행 > 공원 > 도시근린공원", address_name: "서울" }));
+      return new Response(JSON.stringify({ documents, meta: { is_end: true } }), { status: 200 });
+    }) as typeof fetch;
+    const r = await findCandidates({ lat: 37.55, lng: 126.94 }, "park", 30);
+    assert.deepEqual(sorts, ["distance", "distance", "accuracy"]);
+    assert.deepEqual(r?.map((n) => n.name), ["공원0", "가까운공원", "먼공원"]);
+  });
+
   test("처음에 3곳 이상이면 넓히지 않는다", async () => {
     mockByRadius({ "1000": 3, "2000": 9 });
     const r = await findCandidates({ lat: 37.55, lng: 126.94 }, "park", 30);
