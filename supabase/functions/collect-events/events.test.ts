@@ -66,6 +66,18 @@ test("응답 오류 코드는 EventApiError", () => {
   assert.equal(ok.rows.length, 2);
 });
 
+test("오류 문구는 인증키를 가린 뒤에 자른다", () => {
+  const key = "0123456789abcdef".repeat(2);
+  // 주소가 120자 경계에 걸쳐 키가 중간에서 끊기는 위치
+  const MESSAGE = `${"x".repeat(78)}http://openapi.seoul.go.kr:8088/${key}/json/culturalEventInfo/1/1000/`;
+  for (const body of [{ RESULT: { CODE: "ERROR-500", MESSAGE } }, { culturalEventInfo: { RESULT: { CODE: "ERROR-500", MESSAGE } } }]) {
+    assert.throws(
+      () => parseEventPage(body),
+      (e: Error) => !e.message.includes(key.slice(0, 4)) && e.message.includes("8088/***"),
+    );
+  }
+});
+
 test("거리 계산과 가장 가까운 장소 연결", () => {
   assert.ok(Math.abs(distanceM(37.5, 127.0, 37.5, 127.0)) < 1e-6);
   assert.ok(Math.abs(distanceM(37.5, 127.0, 37.51, 127.0) - 1112) < 5);

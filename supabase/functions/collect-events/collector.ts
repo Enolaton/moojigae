@@ -2,7 +2,7 @@
 // 네트워크·DB 접근은 deps 로 주입받는다 → Node 테스트에서 가짜로 바꿔 끼울 수 있다.
 
 import { nearestArea, type PlaceGeo, type SavedEvent } from "../_shared/events.ts";
-import { toEventRow, type EventPage } from "./parse.ts";
+import { toEventRow, type EventPage, type EventRow } from "./parse.ts";
 
 export { distanceM, nearestArea } from "../_shared/events.ts";
 export type { PlaceGeo, SavedEvent };
