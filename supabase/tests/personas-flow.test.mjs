@@ -8,7 +8,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
+import { manualCard,
   acceptsKind, ADDABLE_KINDS, DECK_SIZE, deadlineLimit, firstDeck, kindsForPurposes, KIND_SEARCH, MIN_CANDIDATES,
   nearReasonFor, parseDeadlineHours, pickNextDeck, WIDE_RADIUS_M, withoutPlaces,
 } from "../../src/lib/itinerary.ts";
@@ -121,6 +121,9 @@ function checkDeck(kind, cards, center, course) {
     if (!fitsKind(kind, c.grp ?? "")) fail(`${kind}: 종류가 다른 카드 ${c.name} (${c.grp})`);
   }
   if (new Set(cards.map((c) => `${c.name}|${c.lat}|${c.lng}`)).size !== cards.length) fail(`${kind}: 같은 카드가 두 번`);
+  // 식당은 처음 3장의 큰 분류(학습 단위의 첫 낱말)가 서로 달라야 한다. 그럴 만큼 분류가 있을 때만 본다.
+  const tops = cards.map((c) => (c.grp ?? "").split(" ")[0]);
+  if (kind === "restaurant" && new Set(tops).size >= 3 && new Set(tops.slice(0, 3)).size < 3) fail(`${kind}: 처음 3장의 큰 분류가 겹침 (${tops.slice(0, 3).join(", ")})`);
 }
 
 // ---------------------------------------------------------------- 날짜(한국 시각 기준, 이틀 뒤부터)
@@ -315,6 +318,22 @@ for (let n = 0; n < PERSONAS.length; n++) {
       }
     }
     current = `${p.key} ${branch} 마무리`;
+
+    // 후보가 부족할 때 만든 사람이 직접 고른 곳 한 장으로 여는 길(혼자 일정에서 한 번).
+    if (solo) {
+      const before = await coursePlaces(rid);
+      const base = before.at(-1);
+      const own = { name: `${p.key}-직접 고른 곳`, address: "서울", lat: base.lat + 0.002, lng: base.lng, url: null, kind_label: "한식 · 국밥", group: "한식 국밥·탕·찌개" };
+      await as(owner);
+      const item = (await one("select public.open_outing_item($1, 'restaurant', $2::jsonb, null) as id", [rid, JSON.stringify([manualCard(own)])])).id;
+      const [card] = await cardsOf(item);
+      check(card?.name === own.name && card.grp === own.group, "직접 고른 카드가 저장되지 않음");
+      await db.query("select public.react_card($1, 'like')", [card.id]);
+      const s = await stateOf(item);
+      check(s.status === "confirmed" && s.name === own.name, `직접 고른 한 곳이 확정되지 않음: ${s.status}`);
+      await db.query("select public.remove_outing_item($1)", [rid]);
+      summary.push("직접 고르기(1장)");
+    }
 
     // 코스 확인, 빼기, 공유 링크
     const course = await coursePlaces(rid);
