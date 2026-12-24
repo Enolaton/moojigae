@@ -87,3 +87,13 @@ test("받지 못하면 저장하지 않고 실패를 알린다", async () => {
   assert.equal(saved.length, 0);
   assert.equal(r.failedPages.length, 1);
 });
+
+test("오류 문구는 인증키를 가린 뒤에 자른다", () => {
+  const key = "0123456789abcdef".repeat(2);
+  // 주소가 120자 경계에 걸쳐 키가 중간에서 끊기는 위치
+  const message = `${"x".repeat(70)}http://example.invalid/api?serviceKey=${key}&page=1`;
+  assert.throws(
+    () => parsePage({ response: { header: { resultCode: "30", resultMsg: message } } }),
+    (e: Error) => !e.message.includes(key.slice(0, 4)) && e.message.includes("serviceKey=***"),
+  );
+});

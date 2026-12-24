@@ -211,3 +211,13 @@ test("끝까지 거부당하면 실패로 세고 목록 정보는 저장한다",
   assert.equal(r.detailFailed, 1);
   assert.equal(savedFull[0][0].lat, null);
 });
+
+test("오류 문구는 인증키를 가린 뒤에 자른다", () => {
+  const key = "0123456789abcdef".repeat(2);
+  // 주소가 120자 경계에 걸쳐 키가 중간에서 끊기는 위치
+  const message = `${"x".repeat(80)}http://example.invalid/api?service=${key}&page=1`;
+  assert.throws(
+    () => parseDbs(`<dbs><db><returncode>02</returncode><errmsg>${message.replace("&", "&amp;")}</errmsg></db></dbs>`),
+    (e: Error) => !e.message.includes(key.slice(0, 4)) && e.message.includes("service=***"),
+  );
+});

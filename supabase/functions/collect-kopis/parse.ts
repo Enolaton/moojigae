@@ -48,11 +48,18 @@ function fieldsOf(block: string): Fields {
   return out;
 }
 
+// 오류 문구에는 인증키가 든 요청 주소가 섞여 올 수 있다. 먼저 자르면 키가 중간에서 끊겨
+// 호출부의 가리기와 일치하지 않으므로, 가린 뒤에 자른다.
+const errorText = (v: unknown): string =>
+  String(v)
+    .replace(/(\bservice(?:Key)?=)[^&\s"'<]+/gi, "$1***")
+    .slice(0, 120);
+
 /** 응답 전체에서 <db> 블록을 모두 읽는다. 오류 응답이면 KopisError. */
 export function parseDbs(xml: string): Fields[] {
   const blocks = [...xml.matchAll(/<db>([\s\S]*?)<\/db>/g)].map((m) => fieldsOf(m[1]));
   const err = blocks.find((b) => b.returncode !== undefined);
-  if (err) throw new KopisError(err.returncode, (err.errmsg ?? "").slice(0, 120));
+  if (err) throw new KopisError(err.returncode, errorText(err.errmsg ?? ""));
   if (blocks.length === 0 && !/<dbs\s*\/?>/.test(xml)) throw new KopisError("FORMAT", "응답 형식이 달라요");
   return blocks;
 }
