@@ -18,6 +18,23 @@ export const KIND_LABELS: Record<ItemKind, string> = {
 };
 /** 지금 화면에서 직접 담을 수 있는 종류(카카오 음식점·카페·공원·쇼핑·체험·문화 검색). 문화는 수집한 행사도 함께 쓴다(culture-events.ts). */
 export const ADDABLE_KINDS: readonly ItemKind[] = ["restaurant", "cafe", "drink", "park", "shopping", "activity", "culture"];
+/** 일정 목적(outings.ts PURPOSES) → 그 목적에 맞는 항목 종류(docs/ITEMS_DESIGN.md §2). */
+const PURPOSE_KINDS: Record<string, readonly ItemKind[]> = {
+  meal: ["restaurant", "drink"],
+  cafe: ["cafe"],
+  walk: ["park"],
+  culture: ["culture"],
+  show: ["culture"],
+  activity: ["activity"],
+  shopping: ["shopping"],
+};
+
+/** "일정 추가하기"의 종류 순서: 일정 목적에 맞는 종류를 앞에, 나머지는 원래 순서대로. */
+export function kindsForPurposes(purposes: readonly string[] | null): ItemKind[] {
+  const wanted = new Set((purposes ?? []).flatMap((p) => PURPOSE_KINDS[p] ?? []));
+  return [...ADDABLE_KINDS.filter((k) => wanted.has(k)), ...ADDABLE_KINDS.filter((k) => !wanted.has(k))];
+}
+
 /**
  * 담을 수 있는 종류별로 카카오에서 찾는 방법. 식당과 술은 둘 다 음식점(FD6)에서, 카페는 CE7 에서 찾고,
  * 공원·쇼핑은 카카오에 분류 코드가 없어 키워드("공원", "쇼핑", "소품샵")로 찾은 뒤 분류 이름으로 거른다(acceptsNearby).

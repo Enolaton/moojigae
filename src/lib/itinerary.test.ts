@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby } from "./itinerary.ts";
+import { cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -483,4 +483,10 @@ test("카드 안내: 공원은 열린 시간·시설 상태, 그 밖에는 가�
   assert.match(cardNoticeFor("restaurant", true), /가격·평점·영업시간/);
   assert.match(cardNoticeFor("culture", false), /제목으로 검색/);
   assert.match(cardNoticeFor("park", false), /제목으로 검색/);
+});
+
+test("일정 목적에 맞는 종류를 앞에 둔다", () => {
+  assert.deepEqual(kindsForPurposes(["show", "meal"]).slice(0, 3), ["restaurant", "drink", "culture"]);
+  assert.deepEqual(kindsForPurposes(null), [...ADDABLE_KINDS]);
+  assert.equal(kindsForPurposes(["walk"]).length, ADDABLE_KINDS.length);
 });

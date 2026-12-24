@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SOCIAL_PROVIDERS } from "@/lib/auth";
 import { signInWithProvider } from "./actions";
 import { EmailForm } from "./email-form";
+
+export const metadata: Metadata = {
+  // 주소에 초대 코드(next)가 담길 수 있어 검색에 노출하지 않는다.
+  robots: { index: false, follow: false },
+};
 
 const ERRORS: Record<string, string> = {
   start: "로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",

@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireSavedPreferences } from "@/app/groups/saved-preferences";
 import { JoinForm } from "./form";
+
+export const metadata: Metadata = {
+  // 초대 링크는 받은 사람만 보는 페이지라 검색에 노출하지 않는다.
+  robots: { index: false, follow: false },
+};
 
 // 초대 코드는 영문 대문자·숫자만 쓴다. 형식이 다르면 DB 에 묻지 않고 404 로 처리한다.
 // 로그인과 성향 체크(프로필)가 끝나지 않았으면 각각 로그인·온보딩을 거쳐 이 화면으로 돌아온다.

@@ -1,5 +1,6 @@
 // 알파테스트: 고정 페르소나 10명(src/lib/personas.ts)으로 추천 엔진을 돌리고 기준에 맞는지 본다.
-// 실행: node --no-warnings --experimental-strip-types scripts/alpha-test.ts <데이터폴더> [날짜] [--no-events] [--hourly | --raw]
+// 실행: node --no-warnings --experimental-strip-types scripts/alpha-test.ts <데이터폴더> [날짜] [--no-events] [--no-weather] [--hourly | --raw]
+//   --no-weather 는 날씨 점수와 야외 제외를 모두 끈다(예보에 들지 않는 날짜와 같은 조건).
 //   데이터폴더에는 rows.json(장소 118곳, docs/PERSONAS.md 의 쿼리로 만든다)이 있어야 한다.
 //   행사 신호: 폴더에 ev_<날짜>.json(그날 장소별 행사 수)이 있으면 기본으로 쓴다(서비스 목표와 같은 조건). --no-events 로 끈다.
 //   혼잡도(셋 중 하나):
@@ -109,6 +110,7 @@ function run(p: Persona, exclude: Set<number> = new Set(), purposes = p.purposes
   return scorePlaces({
     groupType: p.groupType, budgetBand: p.budget, purposes, people: p.members.map((x) => ({ id: x.id, age_band: x.age_band, likes: x.likes, dislikes: x.dislikes, mood: x.mood, tolerance: x.tolerance })),
     places: places.filter((x) => !exclude.has(x.id)).map((x) => withCongestion(x, p)), travel,
+    useWeather: !process.argv.includes("--no-weather"),
   });
 }
 
