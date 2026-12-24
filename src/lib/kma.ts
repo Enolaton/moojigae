@@ -9,6 +9,8 @@ const MID_LAND_REG = "11B00000"; // 서울·인천·경기
 const MID_TEMP_REG = "11B10101"; // 서울
 const PTY: Record<string, string> = { "1": "비", "2": "비/눈", "3": "눈", "4": "소나기" };
 const TIMEOUT_MS = 4000;
+/** 단기예보를 불러 보는 가장 먼 날(오늘부터). */
+const SHORT_MAX_DAYS = 4;
 /** 발표 직후에는 자료가 없을 수 있어(공개 지연 시간은 안내에 없다) 이만큼 지난 발표만 쓴다. */
 const RELEASE_MARGIN_MS = 30 * 60_000;
 
@@ -75,9 +77,12 @@ export function parseShort(items: Record<string, unknown>[], date: string, hours
   const temps: number[] = [];
   let rain = "없음";
   for (const hour of hours) {
-    const tmp = Number(value("TMP", hour) ?? NaN);
-    const pty = value("PTY", hour);
-    if (!Number.isFinite(tmp) || pty === undefined) return null;
+    // 먼 날은 3시간 간격일 수 있어, 앞 2시간 안의 가장 가까운 값을 쓴다.
+    const slot = [hour, hour - 1, hour - 2].find((h) => h >= 0 && value("TMP", h) !== undefined && value("PTY", h) !== undefined);
+    if (slot === undefined) return null;
+    const tmp = Number(value("TMP", slot));
+    const pty = value("PTY", slot);
+    if (!Number.isFinite(tmp)) return null;
     temps.push(tmp);
     if (rain === "없음") rain = PTY[String(pty)] ?? "없음";
   }
@@ -114,7 +119,8 @@ const fetchJson: Fetcher = async (url) => {
 };
 
 /**
- * 장소별 예보. 단기예보를 격자마다 한 번 부르고, 일정 날짜가 거기 없으면 중기예보(서울 한 값)를 쓴다.
+ * 장소별 예보. 4일 뒤까지는 단기예보를 격자마다 한 번 부르고 거기 없으면 중기예보(서울 한 값)를 쓴다.
+ * 5일 뒤부터는 중기예보만 부른다(단기에 없는 날짜를 격자마다 부르지 않는다).
  * 키가 없거나 실패하면 빈 Map 이다. 오류 문구에는 주소(키 포함)를 남기지 않는다.
  */
 export async function kmaWeather(
@@ -145,7 +151,8 @@ export async function kmaWeather(
     grids.get(k)!.ids.push(p.id);
   }
   const base = shortBaseTime(now);
-  const queue = [...grids.values()];
+  const daysAhead = Math.round((Date.parse(date) - Date.parse(new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10))) / 86_400_000);
+  const queue = daysAhead > SHORT_MAX_DAYS ? [] : [...grids.values()];
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (let g = queue.pop(); g; g = queue.pop()) {

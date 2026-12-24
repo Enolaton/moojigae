@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { liveSignature, type LiveRows } from "./live-signature.ts";
+import { liveSignature, shouldRefresh, type LiveRows } from "./live-signature.ts";
 
 const base: LiveRows = {
   requests: [{ status: "confirmed" }],
@@ -25,4 +25,11 @@ test("입력·투표·항목·반응 수가 바뀌면 요약이 달라진다", (
 
 test("마감이 지나면 DB 가 그대로여도 요약이 달라진다", () => {
   assert.notEqual(liveSignature(base, before), liveSignature(base, Date.parse("2026-12-25T11:00:00Z")));
+});
+
+test("첫 확인과 읽지 못한 때는 다시 그리고, 그대로면 그리지 않는다", () => {
+  assert.equal(shouldRefresh(null, "a"), true);
+  assert.equal(shouldRefresh("a", null), true);
+  assert.equal(shouldRefresh("a", "a"), false);
+  assert.equal(shouldRefresh("a", "b"), true);
 });

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { liveSignature } from "@/lib/live-signature";
+import { liveSignature, shouldRefresh } from "@/lib/live-signature";
 
 /** 실시간 연결이 끊긴 동안 화면을 새로 읽는 간격(ms). */
 const FALLBACK_POLL_MS = 15_000;
@@ -27,6 +27,8 @@ async function readSignature(supabase: ReturnType<typeof createClient>, requestI
   const ids = (recommendations.data ?? []).map((r) => r.id);
   const votes = ids.length ? await supabase.from("votes").select("user_id, choice, rating").in("recommendation_id", ids) : { data: [], error: null };
   if ([requests, participants, recommendations, items, voters, votes].some((r) => r.error)) return null;
+  // 로그인이 풀리면 RLS 는 오류가 아니라 빈 목록을 준다. 요청 행은 이 화면의 누구나 읽을 수 있어야 한다.
+  if (!requests.data?.length) return null;
   return liveSignature({
     requests: requests.data ?? [],
     participants: participants.data ?? [],
@@ -61,16 +63,12 @@ export function RequestLive({ requestId, myId, pollMs }: { requestId: string; my
     let stop = false;
     let id: ReturnType<typeof setTimeout>;
     let last: string | null = null;
-    // 화면을 연 직후의 상태를 기준으로 잡는다. 이후에는 요약이 달라졌을 때만 서버에서 다시 그린다.
-    void readSignature(supabase, requestId)
-      .then((s) => (last ??= s))
-      .catch(() => {});
     const tick = async () => {
       if (stop) return;
       if (document.visibilityState === "visible") {
         const sig = await readSignature(supabase, requestId).catch(() => null);
         if (stop) return;
-        if (sig === null || sig !== last) router.refresh();
+        if (shouldRefresh(last, sig)) router.refresh();
         last = sig;
       }
       const slow = pollMs < SLOW_AFTER_MIN_MS && Date.now() - started > SLOW_AFTER_MS;

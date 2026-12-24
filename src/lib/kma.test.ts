@@ -28,7 +28,8 @@ test("응답이 정상이 아니면 빈 목록", () => {
 test("단기예보: 시각 전체가 있어야 하고, 한 시간이라도 비면 그 종류를 쓴다", () => {
   const items = [...hour(14, "2", "0"), ...hour(15, "4", "3")];
   assert.deepEqual(parseShort(items, "2026-12-27", [14, 15]), { temp: 3, precpt_type: "눈", soft: false });
-  assert.equal(parseShort(items, "2026-12-27", [14, 15, 16]), null);
+  assert.equal(parseShort(items, "2026-12-27", [14, 15, 18]), null);
+  assert.equal(parseShort(items, "2026-12-27", [13, 14]), null);
 });
 
 test("중기예보: 4~10일 뒤만, 8일부터는 하루 한 값, 늘 참고용(soft)", () => {
@@ -68,4 +69,39 @@ test("호출이 계속 실패하면 그만두고 빈 결과를 낸다", async ()
   const out = await kmaWeather(places, "2026-12-27", [14], { key: "k", get: async () => { calls++; throw new Error("x"); } });
   assert.equal(out.size, 0);
   assert.ok(calls < 12);
+});
+
+test("일정이 며칠 뒤든: 가까운 날은 단기, 먼 날은 중기만 부른다(자료가 없는 날은 비운다)", async () => {
+  const ymd = (d: number) => `202612${25 + d}`;
+  const iso = (d: number) => new Date(Date.parse("2026-12-25") + d * 86_400_000).toISOString().slice(0, 10);
+  // 가정: 단기는 +1·+2 일은 1시간 간격, +3 일은 3시간 간격. 18시 발표 중기에는 4일째가 없다.
+  const short = [1, 2, 3].flatMap((d) =>
+    (d < 3 ? [12, 13, 14, 15] : [12, 15]).flatMap((h) => [
+      { category: "TMP", fcstDate: ymd(d), fcstTime: `${h}00`, fcstValue: "1" },
+      { category: "PTY", fcstDate: ymd(d), fcstTime: `${h}00`, fcstValue: "0" },
+    ]),
+  );
+  const mid = Object.fromEntries([5, 6, 7, 8, 9, 10].flatMap((n) => (n <= 7 ? [[`wf${n}Pm`, "맑음"]] : [[`wf${n}`, "맑음"]])));
+  const temps = Object.fromEntries([5, 6, 7, 8, 9, 10].flatMap((n) => [[`taMin${n}`, 0], [`taMax${n}`, 2]]));
+  const run = async (now: string, d: number) => {
+    const called: string[] = [];
+    const out = await kmaWeather([{ id: 1, lat: 37.5665, lng: 126.978 }], iso(d), [13, 14], {
+      key: "k",
+      now: new Date(now),
+      get: async (u) => {
+        called.push(u.includes("getVilageFcst") ? "short" : "mid");
+        return ok(u.includes("getVilageFcst") ? short : u.includes("getMidLandFcst") ? [mid] : [temps]);
+      },
+    });
+    return { covered: out.size > 0, called };
+  };
+  const covered = async (now: string) => {
+    const days: number[] = [];
+    for (let d = 1; d <= 10; d++) if ((await run(now, d)).covered) days.push(d);
+    return days;
+  };
+  // 18:30 전에는 어제 18시 발표를 써서 중기의 날짜 번호가 하루씩 밀린다.
+  assert.deepEqual(await covered("2026-12-25T12:00:00+09:00"), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(await covered("2026-12-25T19:00:00+09:00"), [1, 2, 3, 5, 6, 7, 8, 9, 10]);
+  assert.ok(!(await run("2026-12-25T12:00:00+09:00", 7)).called.includes("short"));
 });
