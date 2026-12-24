@@ -308,6 +308,25 @@ export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE, n
   ].slice(0, size);
 }
 
+/** 후보가 부족할 때 만든 사람이 이름으로 찾아 넣는 검색 반경(m)과 검색어 길이 상한. */
+export const MANUAL_RADIUS_M = 5000;
+export const MANUAL_QUERY_MAX = 30;
+
+/** 검색 결과를 서버에서 다시 맞춰 보는 열쇠. 화면이 보낸 좌표는 믿지 않고, 같은 검색을 다시 해 이 값이 같은 곳을 쓴다. */
+export const placeKey = (n: { name: string; lat: number; lng: number }) => `${n.name}|${n.lat}|${n.lng}`;
+
+/** 만든 사람이 직접 고른 곳의 카드. */
+export const manualCard = (n: Nearby): DeckCard => ({
+  name: n.name,
+  address: n.address || null,
+  lat: n.lat,
+  lng: n.lng,
+  url: n.url,
+  label: n.kind_label || null,
+  grp: n.group || null,
+  reason: "직접 고른 곳이에요",
+});
+
 /** 최소 기준: 좋아요가 투표자의 절반 이상이어야 기준을 넘긴다(1명 1표, 4명 2표, 8명 4표). */
 export const likesNeeded = (voters: number) => Math.ceil(voters / 2);
 
@@ -349,6 +368,14 @@ export function deadlineLimit(targetDate: string, startHour: number | null, now:
   if (targetDate <= today && startHour === null) return MAX_DEADLINE_HOURS;
   if (hoursLeft < MIN_HOURS_FOR_DEADLINE) return 0;
   return Math.min(MAX_DEADLINE_HOURS, Math.floor(hoursLeft) - 1);
+}
+
+/** 마감 고르기에 보여 줄 "일정까지 N시간". 시작 시각이 없으면 일정 날짜 0시까지다. 이미 지났으면 null. */
+export function untilStartLabel(targetDate: string, startHour: number | null, now: Date = new Date()): string | null {
+  const startMs = Date.parse(`${targetDate}T${String(startHour ?? 0).padStart(2, "0")}:00:00+09:00`);
+  const hours = Math.floor((startMs - now.getTime()) / 3_600_000);
+  if (!Number.isFinite(hours) || hours < 1) return null;
+  return `${startHour === null ? "일정 날짜" : "일정"}까지 ${hours}시간`;
 }
 
 /**

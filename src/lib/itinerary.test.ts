@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
+import { manualCard, placeKey, untilStartLabel, cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -504,4 +504,19 @@ test("식당 분류는 한식·일식·양식·중식만 3단계 학습 단위�
   assert.equal(unit("음식점 > 샐러드"), "기타");
   assert.equal(unit("음식점 > 술집 > 호프"), "술집");
   assert.equal(unit("음식점 > 간식 > 제과,베이커리"), "간식");
+});
+
+test("일정까지 남은 시간: 시작 시각이 없으면 일정 날짜 0시까지, 지났으면 보여 주지 않는다", () => {
+  const now = new Date("2026-12-25T00:30:00+09:00");
+  assert.equal(untilStartLabel("2026-12-25", 14, now), "일정까지 13시간");
+  assert.equal(untilStartLabel("2026-12-27", null, now), "일정 날짜까지 47시간");
+  assert.equal(untilStartLabel("2026-12-25", null, now), null);
+  assert.equal(untilStartLabel("2026-12-25", 1, now), null);
+});
+
+test("직접 고른 곳의 카드는 이유가 다르고, 같은 곳인지는 이름과 좌표로 맞춘다", () => {
+  const n: Nearby = { name: "우리집 근처 식당", address: "서울", lat: 37.5, lng: 127, url: null, kind_label: "한식", group: "한식 기타" };
+  assert.equal(manualCard(n).reason, "직접 고른 곳이에요");
+  assert.equal(manualCard(n).grp, "한식 기타");
+  assert.equal(placeKey(n), "우리집 근처 식당|37.5|127");
 });

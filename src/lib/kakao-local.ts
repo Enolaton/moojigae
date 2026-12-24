@@ -5,6 +5,7 @@ import {
   acceptsNearby,
   interleaveNearby,
   KIND_SEARCH,
+  MANUAL_RADIUS_M,
   MIN_CANDIDATES,
   parseNearby,
   SEARCH_RADIUS_M,
@@ -138,6 +139,11 @@ async function searchKind(center: { lat: number; lng: number }, kind: ItemKind, 
   const ok = results.filter((r): r is Nearby[] => r !== null);
   if (ok.length === 0) return null;
   return (ok.length === 1 ? ok[0] : interleaveNearby(ok)).slice(0, limit);
+}
+
+/** 이름으로 직접 찾는다(관련도순, 분류를 거르지 않는다). 호출이 실패하면 null. */
+export function searchByName(center: { lat: number; lng: number }, query: string): Promise<Nearby[] | null> {
+  return searchNearby(center, { keyword: query }, () => true, SHOW, MANUAL_RADIUS_M, "accuracy");
 }
 
 /**

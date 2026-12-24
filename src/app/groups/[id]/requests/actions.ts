@@ -6,6 +6,11 @@ import { isUuid, parseConditionForm, parseRequestForm } from "@/lib/outings";
 import type { PublicMember } from "@/lib/groups";
 import {
   ADDABLE_KINDS,
+  DECK_SIZE,
+  manualCard,
+  MANUAL_QUERY_MAX,
+  MIN_CANDIDATES,
+  placeKey,
   deadlineLimit,
   KIND_SEARCH,
   MAX_CARDS_PER_ITEM,
@@ -18,7 +23,7 @@ import {
   withoutPlaces,
 } from "@/lib/itinerary";
 import { findKindCandidates } from "@/lib/culture-events";
-import { searchStations } from "@/lib/kakao-local";
+import { searchByName, searchStations } from "@/lib/kakao-local";
 import type { Region } from "@/lib/regions";
 import { runRecommendation } from "@/lib/recommend-run";
 import { currentUserId } from "@/lib/supabase/auth";
@@ -196,6 +201,8 @@ const RESELECT_SIZE = 10;
 
 export interface ItemActionState {
   error?: string;
+  /** 후보가 3곳 미만이라 만든 사람이 이름으로 직접 찾는 상태 */
+  shortage?: { kind: ItemKind; found: number; q: string; results?: { key: string; name: string; address: string }[] };
 }
 
 function ids(form: FormData) {
@@ -264,12 +271,26 @@ export async function openItemAction(_prev: ItemActionState, form: FormData): Pr
   if (searched === null) return { error: `후보를 찾지 못했어요. ${GENERIC}` };
   // 이미 코스에 정한 가게는 후보에서 뺀다(식당을 두 번 담거나, 술 항목에 식당으로 정한 곳이 나오는 일을 막는다).
   const found = withoutPlaces(searched, coursePlaces(course));
-  if (found.length === 0) return { error: "주변에서 후보를 찾지 못했어요. 다른 종류를 골라 주세요." };
+  let deck = firstDeck(kind as ItemKind, found, last.name ?? "앞 장소");
+  // 후보가 부족하면 바로 열지 않고, 만든 사람이 이름으로 찾아 넣거나 찾은 곳만으로 진행하게 한다.
+  if (found.length < MIN_CANDIDATES && !(form.get("proceed") === "1" && found.length > 0)) {
+    const q = String(form.get("place_q") ?? "").trim().slice(0, MANUAL_QUERY_MAX);
+    const shortage = { kind: kind as ItemKind, found: found.length, q };
+    const pick = form.get("place_pick");
+    if (!q || (form.get("place_search") === null && typeof pick !== "string")) return { shortage };
+    const named = await searchByName({ lat: last.lat, lng: last.lng }, q);
+    if (named === null) return { shortage, error: `장소를 찾지 못했어요. ${GENERIC}` };
+    const results = withoutPlaces(named, coursePlaces(course));
+    if (typeof pick !== "string") return { shortage: { ...shortage, results: results.map((n) => ({ key: placeKey(n), name: n.name, address: n.address })) } };
+    const chosen = results.find((n) => placeKey(n) === pick);
+    if (!chosen) return { shortage, error: "고른 장소를 다시 찾지 못했어요. 한 번 더 찾아 주세요." };
+    deck = [manualCard(chosen), ...deck.filter((c) => placeKey(c) !== placeKey(chosen))].slice(0, DECK_SIZE);
+  }
 
   const { error } = await supabase.rpc("open_outing_item", {
     p_request_id: where.requestId,
     p_kind: kind,
-    p_cards: firstDeck(kind as ItemKind, found, last.name ?? "앞 장소"),
+    p_cards: deck,
     p_deadline_hours: deadline.hours,
   });
   if (error) return itemError("open_outing_item", error, where.here, "항목을 열지 못했어요.");
