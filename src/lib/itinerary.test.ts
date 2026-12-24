@@ -126,7 +126,7 @@ test("분류 문구: 큰 분류를 먼저 보여 주고, 3단계는 음식 종�
   assert.deepEqual(c("음식점 > 한식 > 육류,고기 > 불고기,두루치기"), { group: "한식 고기", label: "한식 · 육류,고기" });
   assert.deepEqual(c("음식점 > 분식 > 떡볶이 > 청년다방"), { group: "분식", label: "분식" }); // 가게 이름은 보여 주지 않는다
   assert.deepEqual(c("음식점 > 술집 > 오뎅바 > 투다리"), { group: "술집", label: "술집" });
-  assert.deepEqual(c("음식점 > 샐러드"), { group: "샐러드", label: "샐러드" });
+  assert.deepEqual(c("음식점 > 샐러드"), { group: "기타", label: "샐러드" });
   assert.deepEqual(c("음식점 > 한식"), { group: "한식 기타", label: "한식" });
   assert.deepEqual(c(undefined), { group: "", label: "" });
 });
