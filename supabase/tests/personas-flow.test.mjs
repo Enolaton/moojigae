@@ -87,7 +87,7 @@ const km = (a, b) => Math.hypot((a.lng - b.lng) * 88.8, (a.lat - b.lat) * 111);
 // ---------------------------------------------------------------- 카드 후보
 /** 가짜 후보: 기준점 주변에 종류별 이름을 만든다. 코스의 가게를 일부러 한 곳 섞어, 빼는 규칙이 도는지 본다. */
 function fakeNearby(center, kind, pool, course, tag) {
-  const groups = { restaurant: ["한식", "일식", "중식"], cafe: ["카페", "간식"], drink: ["술집"], park: ["공원"], shopping: ["의류판매", "생활용품점", "문구,사무용품"], activity: ["보드카페", "방탈출카페", "도자기"], culture: ["미술관", "서점"] }[kind];
+  const groups = { restaurant: ["한식 고기", "일식 라멘", "중식 중국요리"], cafe: ["카페", "간식"], drink: ["술집"], park: ["공원"], shopping: ["의류판매", "생활용품점", "문구,사무용품"], activity: ["보드카페", "방탈출카페", "도자기"], culture: ["미술관", "서점"] }[kind];
   const list = Array.from({ length: pool }, (_, i) => ({
     name: `${tag}-${kind}-${i + 1}`, address: "서울", lat: center.lat + (i + 1) * 0.0001, lng: center.lng,
     url: `https://place.map.kakao.com/${i + 1}`, kind_label: groups[i % groups.length], group: groups[i % groups.length],
