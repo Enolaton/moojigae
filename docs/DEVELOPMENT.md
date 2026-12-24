@@ -65,7 +65,7 @@ npm run dev                         # http://localhost:3000
 | 파일 | 역할 |
 | --- | --- |
 | `parse.ts` | XML → `snapshots` 컬럼. 오류 코드는 `CityDataError` |
-| `collector.ts` | 호출·재시도·저장. 응답의 `AREA_CD` 가 요청과 다르면 저장하지 않는다 |
+| `collector.ts` | 호출·재시도·저장. 응답의 `AREA_CD` 가 요청과 다르면 저장하지 않는다. 20곳마다 저장하고, 100초가 지나면 새 호출을 시작하지 않는다(함수 150초·pg_net 120초 제한, 2026-12-22 에 전체가 버려진 사례). 일시 오류는 한 번 재시도하고, 오류 문구의 인증키는 가린다 |
 | `index.ts` | Deno 진입점(인증, 환경 연결). 로직 없음 |
 
 ```powershell

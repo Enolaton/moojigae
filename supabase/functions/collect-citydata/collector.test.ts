@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { collect, type CollectDeps, type SnapshotRow } from "./collector.ts";
+import { collect, redactKey, type CollectDeps, type SnapshotRow } from "./collector.ts";
 
 const poi009 = readFileSync(new URL("./fixtures/poi009.xml", import.meta.url), "utf8");
 const forArea = (cd: string) => poi009.replace(/POI009/g, cd);
@@ -80,4 +80,74 @@ test("장소가 없으면 아무것도 저장하지 않는다", async () => {
   const r = await collect([], deps);
   assert.deepEqual([r.total, r.saved], [0, 0]);
   assert.equal(saved.length, 0);
+});
+
+test("묶음마다 저장해서 뒤에서 끊겨도 앞의 것은 남는다", async () => {
+  const { deps, saved } = makeDeps(async (cd) => forArea(cd));
+  const places = [1, 2, 3, 4, 5].map((n) => ({ id: n, area_cd: `POI00${n}` }));
+  const r = await collect(places, deps, { concurrency: 1, batchSize: 2 });
+  assert.equal(r.saved, 5);
+  assert.deepEqual(saved.map((b) => b.length), [2, 2, 1]);
+});
+
+test("시간 제한을 넘기면 새 호출을 시작하지 않고 받은 것은 저장한다", async () => {
+  let t = 0;
+  const saved: SnapshotRow[][] = [];
+  const r = await collect(
+    [1, 2, 3].map((n) => ({ id: n, area_cd: `POI00${n}` })),
+    {
+      fetchXml: async (cd) => {
+        t += 60_000;
+        return forArea(cd);
+      },
+      saveRows: async (rows) => void saved.push(rows),
+      now: () => new Date(Date.UTC(2026, 11, 4) + t),
+    },
+    { concurrency: 1, deadlineMs: 100_000 },
+  );
+  assert.equal(r.saved, 2);
+  assert.equal(r.failed.length, 1);
+  assert.match(r.failed[0].error, /TIME_LIMIT/);
+  assert.equal(saved.flat().length, 2);
+});
+
+test("일시 오류 응답(형식 오류·ERROR-500)은 재시도한다", async () => {
+  for (const bad of ["<html>bad gateway</html>", "<RESULT><RESULT.CODE>ERROR-500</RESULT.CODE><RESULT.MESSAGE>서버 오류</RESULT.MESSAGE></RESULT>"]) {
+    let calls = 0;
+    const { deps } = makeDeps(async (cd) => (++calls === 1 ? bad : forArea(cd)));
+    const r = await collect([{ id: 1, area_cd: "POI001" }], deps);
+    assert.equal(calls, 2);
+    assert.equal(r.saved, 1);
+  }
+});
+
+test("한 묶음 저장이 실패해도 나머지를 저장하고 오류를 알린다", async () => {
+  let n = 0;
+  const saved: SnapshotRow[][] = [];
+  const places = [1, 2, 3].map((i) => ({ id: i, area_cd: `POI00${i}` }));
+  await assert.rejects(
+    collect(
+      places,
+      {
+        fetchXml: async (cd) => forArea(cd),
+        saveRows: async (rows) => {
+          if (++n === 1) throw new Error("db down");
+          saved.push(rows);
+        },
+        now: () => new Date("2026-12-04T02:00:00Z"),
+      },
+      { concurrency: 1, batchSize: 1 },
+    ),
+    /db down/,
+  );
+  assert.equal(saved.length, 2);
+});
+
+test("오류 문구의 인증키를 가린다", async () => {
+  const leaked = "HTTP operation failed invoking http://openapi.seoul.go.kr:8088/0123456789abcdef/xml/citydata/1/5/POI017";
+  assert.ok(!redactKey(leaked).includes("0123456789abcdef"));
+  const { deps } = makeDeps(async () => `<RESULT><RESULT.CODE>ERROR-500</RESULT.CODE><RESULT.MESSAGE>${leaked}</RESULT.MESSAGE></RESULT>`);
+  const r = await collect([{ id: 1, area_cd: "POI017" }], deps);
+  assert.ok(!r.failed[0].error.includes("0123456789abcdef"));
+  assert.match(r.failed[0].error, /ERROR-500/);
 });
