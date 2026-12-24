@@ -48,7 +48,7 @@ export function AddItemPanel({ groupId, requestId, lastName, deadlineMax, until,
           <p role="status" className="text-sm">
             {KIND_LABELS[short.kind]} 후보가 부족해요(주변 {short.found}곳). 다른 종류를 고르거나, 장소 이름으로 직접 찾아 주세요.
           </p>
-          <DeadlineField max={deadlineMax} until={until} />
+          <DeadlineField key={short.hours} max={deadlineMax} until={until} initial={short.hours} />
           <div className="flex gap-2">
             <input
               name="place_q"

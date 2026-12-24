@@ -202,7 +202,7 @@ const RESELECT_SIZE = 10;
 export interface ItemActionState {
   error?: string;
   /** 후보가 3곳 미만이라 만든 사람이 이름으로 직접 찾는 상태 */
-  shortage?: { kind: ItemKind; found: number; q: string; results?: { key: string; name: string; address: string }[] };
+  shortage?: { kind: ItemKind; found: number; q: string; hours: string; results?: { key: string; name: string; address: string }[] };
 }
 
 function ids(form: FormData) {
@@ -273,10 +273,12 @@ export async function openItemAction(_prev: ItemActionState, form: FormData): Pr
   const found = withoutPlaces(searched, coursePlaces(course));
   let deck = firstDeck(kind as ItemKind, found, last.name ?? "앞 장소");
   // 후보가 부족하면 바로 열지 않고, 만든 사람이 이름으로 찾아 넣거나 찾은 곳만으로 진행하게 한다.
-  if (found.length < MIN_CANDIDATES && !(form.get("proceed") === "1" && found.length > 0)) {
+  // 직접 고른 곳이 오면 이번 검색의 후보가 몇 곳이든 그 곳을 넣는다(다시 검색해 3곳 이상이 돼도 선택을 버리지 않는다).
+  const pick = form.get("place_pick");
+  if (typeof pick === "string" || (found.length < MIN_CANDIDATES && !(form.get("proceed") === "1" && found.length > 0))) {
     const q = String(form.get("place_q") ?? "").trim().slice(0, MANUAL_QUERY_MAX);
-    const shortage = { kind: kind as ItemKind, found: found.length, q };
-    const pick = form.get("place_pick");
+    // 고른 마감 시간은 돌려줘서 다음 폼에도 남게 한다(폼 동작 뒤에는 입력이 초기값으로 돌아간다).
+    const shortage = { kind: kind as ItemKind, found: found.length, q, hours: String(form.get("deadline_hours") ?? "") };
     if (!q || (form.get("place_search") === null && typeof pick !== "string")) return { shortage };
     const named = await searchByName({ lat: last.lat, lng: last.lng }, q);
     if (named === null) return { shortage, error: `장소를 찾지 못했어요. ${GENERIC}` };
