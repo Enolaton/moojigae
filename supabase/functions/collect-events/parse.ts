@@ -46,16 +46,23 @@ export interface EventPage {
   rows: RawEvent[];
 }
 
+// 서울시 API 의 오류 문구에는 인증키가 든 요청 주소가 섞여 올 수 있다.
+// 먼저 자르면 키가 중간에서 끊겨 호출부의 가리기와 일치하지 않으므로, 가린 뒤에 자른다.
+const errorText = (v: unknown): string =>
+  String(v)
+    .replace(/(openapi\.seoul\.go\.kr(?::\d+)?\/)[^/\s"'<]+/gi, "$1***")
+    .slice(0, 120);
+
 export function parseEventPage(body: unknown): EventPage {
   const root = (body ?? {}) as Record<string, unknown>;
   const info = root.culturalEventInfo as Record<string, unknown> | undefined;
   if (!info) {
     const r = (root.RESULT ?? {}) as Record<string, unknown>;
-    throw new EventApiError(String(r.CODE ?? "FORMAT"), String(r.MESSAGE ?? "응답 형식이 달라요").slice(0, 120));
+    throw new EventApiError(String(r.CODE ?? "FORMAT"), errorText(r.MESSAGE ?? "응답 형식이 달라요"));
   }
   const result = (info.RESULT ?? {}) as Record<string, unknown>;
   if (result.CODE !== "INFO-000") {
-    throw new EventApiError(String(result.CODE ?? "FORMAT"), String(result.MESSAGE ?? "").slice(0, 120));
+    throw new EventApiError(String(result.CODE ?? "FORMAT"), errorText(result.MESSAGE ?? ""));
   }
   const rows = Array.isArray(info.row) ? (info.row as RawEvent[]) : [];
   return { total: Number(info.list_total_count) || 0, rows };
