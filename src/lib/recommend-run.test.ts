@@ -126,10 +126,11 @@ test("혼잡도 기준 문구와 결과 안내", () => {
   assert.equal(congestNote("2026-12-12", null, null, hourWindow(null, null)), "토요일 시각 미정(10~20시) 기준");
   assert.equal(congestNote("2026-12-12", 14, null, hourWindow(14, null)), "토요일 14~17시");
 
-  const none = resultNotes(["P", "A"], null, null, hourWindow(null, null), false);
+  const none = resultNotes(["P", "A"], null, null, hourWindow(null, null), "off");
   assert.ok(none.some((n) => n.includes("혼잡도는 아직 데이터를 쌓는 중")));
-  assert.ok(none.some((n) => n.includes("날씨는 오늘 일정에만")));
-  const def = resultNotes(["C", "P"], null, null, hourWindow(null, null), true);
+  assert.ok(none.some((n) => n.includes("날씨는 오늘 일정과 24시간 안의 예보")));
+  const def = resultNotes(["C", "P"], null, null, hourWindow(null, null), "now");
   assert.deepEqual(def, ["만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요."]);
-  assert.deepEqual(resultNotes(["C"], 14, 18, hourWindow(14, 18), true), []);
+  assert.deepEqual(resultNotes(["C"], 14, 18, hourWindow(14, 18), "now"), []);
+  assert.ok(resultNotes(["C"], 14, 18, hourWindow(14, 18), "forecast")[0].includes("시간별 예보"));
 });

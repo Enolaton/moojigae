@@ -21,6 +21,7 @@ import {
 } from "./recommend.ts";
 import { todayKst } from "./outings.ts";
 import { isOverlapping } from "./place-overlaps.ts";
+import { forecastWeather } from "./forecast.ts";
 import { hourWindow, windowLabel, type HourWindow } from "./time-window.ts";
 import { estimateMinutes, haversineKm, parseTolerance } from "./travel.ts";
 import { createAdminClient } from "./supabase/admin.ts";
@@ -210,19 +211,23 @@ export function congestNote(date: string, startHour: number | null, endHour: num
   return w.basis === "range" ? `${dow} ${windowLabel(startHour, endHour)}` : `${dow} ${first}~${last}시`;
 }
 
+/** 날씨 점수의 근거: 지금 관측값(오늘), 시간별 예보(24시간 안), 없음. */
+export type WeatherSource = "now" | "forecast" | "off";
+
 /** 결과 화면에 한 줄로 알릴 사항: 시각 미정 기준, 혼잡도·날씨를 점수에 쓰지 못한 이유. */
 export function resultNotes(
   used: string[],
   startHour: number | null,
   endHour: number | null,
   w: HourWindow,
-  weatherOn: boolean,
+  weather: WeatherSource,
 ): string[] {
   const notes: string[] = [];
   if (!used.includes("C")) notes.push("혼잡도는 아직 데이터를 쌓는 중이라 이번 점수에는 반영하지 못했어요.");
   else if (w.basis === "default") notes.push("만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요.");
   else if (w.basis !== "range") notes.push(`만나는 시간이 일부만 정해져 ${w.hours[0]}~${w.hours[w.hours.length - 1] + 1}시 평소 혼잡도로 계산했어요.`);
-  if (!weatherOn) notes.push("날씨는 오늘 일정에만 반영해요. 다른 날짜는 예보 연동 전이라 점수에 넣지 않았어요.");
+  if (weather === "forecast") notes.push("날씨는 시간별 예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
+  if (weather === "off") notes.push("날씨는 오늘 일정과 24시간 안의 예보가 있는 일정에만 반영해요. 이번 점수에는 넣지 않았어요.");
   return notes;
 }
 
@@ -275,7 +280,7 @@ async function compute(
       db.from("group_members").select("user_id, likes, dislikes").eq("group_id", request.group_id).in("user_id", userIds),
       db.from("places").select("id, area_cd, area_nm, category, lat, lng, tags"),
       db.from("latest_snapshots").select(
-        "place_id, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max, temp, precipitation, precpt_type, pm10, pm25, air_idx, weather_alerts",
+        "place_id, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max, temp, precipitation, precpt_type, pm10, pm25, air_idx, weather_alerts, fcst24",
       ),
       // 상권·결제는 10분치로는 표본이 작아 최근 24시간 합산을 쓴다.
       db.from("place_commerce_24h").select("place_id, cmrcl_age_rate, cmrcl_by_category, pay_cnt, pay_amt_min, pay_amt_max"),
@@ -326,8 +331,17 @@ async function compute(
   // 혼잡도: 일정 날짜의 요일·시각 구간에 맞춰 누적 기록(congestion_hourly)에서 추정한다. 현재 값으로 대신하지 않는다.
   const window = hourWindow(request.start_hour, request.end_hour);
   const congestion = await congestionByPlace(db, request.target_date, window);
-  // 날씨: 지금 날씨는 오늘 일정에만 쓴다. 다른 날짜는 기상청 예보 연동 전이라 점수·제외 규칙에서 뺀다.
-  const weatherOn = request.target_date === todayKst();
+  // 날씨: 오늘 일정은 지금 관측값을 쓴다. 다른 날짜는 일정 시각 전체가 시간별 예보(24시간)에 들어올 때만 예보를 쓰고,
+  // 그 밖에는 점수·제외 규칙에서 뺀다(지금 날씨로 대신하지 않는다).
+  const today = request.target_date === todayKst();
+  const forecasts = new Map(
+    today ? [] : snaps.flatMap((s) => {
+      const f = forecastWeather(s.fcst24, request.target_date, window.hours);
+      return f ? [[s.place_id, f] as const] : [];
+    }),
+  );
+  // 일부 장소만 예보가 있으면 비교가 고르지 않아, 절반 이상일 때만 쓴다.
+  const weather: WeatherSource = today ? "now" : forecasts.size > 0 && forecasts.size * 2 >= snaps.length ? "forecast" : "off";
 
   const coords = new Map(places.map((p) => [p.id, p]));
   const placeInfos: PlaceInfo[] = places.flatMap((p) => {
@@ -335,6 +349,7 @@ async function compute(
     if (!s || p.lat === null || p.lng === null) return []; // 실시간 데이터가 없는 장소는 추천하지 않는다
     const cg = congestion.get(p.id) ?? null;
     const cm = commerceOf.get(p.id) ?? s;
+    const fc = weather === "forecast" ? forecasts.get(p.id) : undefined;
     return [
       {
         id: p.id,
@@ -349,13 +364,13 @@ async function compute(
         pay_cnt: cm.pay_cnt,
         pay_amt_min: cm.pay_amt_min === null ? null : Number(cm.pay_amt_min),
         pay_amt_max: cm.pay_amt_max === null ? null : Number(cm.pay_amt_max),
-        temp: weatherOn && s.temp !== null ? Number(s.temp) : null,
-        precipitation: weatherOn && s.precipitation !== null ? Number(s.precipitation) : null,
-        precpt_type: weatherOn ? s.precpt_type : null,
-        pm10: weatherOn && s.pm10 !== null ? Number(s.pm10) : null,
-        pm25: weatherOn && s.pm25 !== null ? Number(s.pm25) : null,
-        air_idx: weatherOn ? s.air_idx : null,
-        weather_alerts: weatherOn ? s.weather_alerts : null,
+        temp: today ? (s.temp === null ? null : Number(s.temp)) : (fc?.temp ?? null),
+        precipitation: today && s.precipitation !== null ? Number(s.precipitation) : null,
+        precpt_type: today ? s.precpt_type : (fc?.precpt_type ?? null),
+        pm10: today && s.pm10 !== null ? Number(s.pm10) : null,
+        pm25: today && s.pm25 !== null ? Number(s.pm25) : null,
+        air_idx: today ? s.air_idx : null,
+        weather_alerts: today ? s.weather_alerts : null,
       },
     ];
   });
@@ -367,7 +382,7 @@ async function compute(
     people,
     places: placeInfos,
     congestNote: congestNote(request.target_date, request.start_hour, request.end_hour, window),
-    useWeather: weatherOn,
+    useWeather: weather !== "off",
   };
 
   const startCoords = new Map(people.map((p) => [p.id, starts.get(startOfPerson.get(p.id)!)!]));
@@ -436,7 +451,7 @@ async function compute(
           used: result.used,
           excluded: result.excluded,
           travel_used: result.used.includes("D"),
-          notes: resultNotes(result.used, request.start_hour, request.end_hour, window, weatherOn),
+          notes: resultNotes(result.used, request.start_hour, request.end_hour, window, weather),
         },
       },
     })

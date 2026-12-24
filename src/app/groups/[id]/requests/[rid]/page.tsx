@@ -328,7 +328,7 @@ async function RequestDetail({
       {isCreator && request.status === "confirmed" && !openItem && items.length > 0 && items.length < MAX_ITEMS && (
         <section className="w-full text-left">
           <h2 className="mb-2 text-base font-semibold">일정 추가하기</h2>
-          <AddItemPanel key={items.length} groupId={id} requestId={rid} lastName={items[items.length - 1].name ?? ""} deadlineMax={deadlineMax} />
+          <AddItemPanel key={items.length} groupId={id} requestId={rid} lastName={items[items.length - 1].name ?? ""} deadlineMax={deadlineMax} purposes={request.purposes} />
         </section>
       )}
 
