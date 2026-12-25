@@ -423,8 +423,8 @@ async function RequestDetail({
             <h2 className="text-base font-semibold">추천 장소</h2>
             {hasPlaces && <ShareButton recommendationId={rec.id} />}
           </div>
-          {!hasPlaces && collecting && (
-            <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">아래에서 출발 지역이나 이동 조건을 바꾸면 다시 추천해요.</p>
+          {!hasPlaces && collecting && iAmParticipant && (
+            <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">위의 ‘내 조건’에서 출발 지역이나 이동 조건을 바꾸면 다시 추천해요.</p>
           )}
           <RecommendationCards
             headcount={rows.length}
