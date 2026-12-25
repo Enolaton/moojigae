@@ -106,6 +106,8 @@ export async function requestPasswordReset(_prev: AuthFormState, form: FormData)
   if (error && (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
     return { error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.", email };
   }
+  // 화면 문구는 바꾸지 않고(가입 여부를 숨긴다), 발송 실패를 알 수 있게 코드만 서버 로그에 남긴다.
+  if (error) console.error("resetPassword failed:", error.code ?? error.status);
 
   // 가입 여부와 관계없이 같은 안내를 보여 준다.
   return { notice: "가입된 이메일이라면 재설정 링크를 보냈어요.", email };

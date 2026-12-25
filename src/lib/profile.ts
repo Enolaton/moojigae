@@ -131,5 +131,12 @@ export function parseProfileForm(form: FormData, now: Date = new Date(), opts: {
 /** 로그인 후 이동할 경로. 같은 사이트 내부 경로만 허용해 오픈 리다이렉트를 막는다. */
 export function safeNextPath(next: string | null | undefined, fallback = "/"): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
+  // URL 해석기는 탭·줄바꿈을 지우고 읽어서 "/<탭>/evil.com" 이 "//evil.com" 이 된다. 제어 문자는 통째로 거부한다.
+  if (/[\u0000-\u001f\u007f]/.test(next)) return fallback;
+  // 실제 해석 결과로도 확인한다. "/.//evil.com" 처럼 정리하면 "//…" 가 되는 경로를 막는다.
+  const base = "http://internal.invalid";
+  const url = new URL(next, base);
+  if (url.origin !== base || url.pathname.startsWith("//")) return fallback;
+  // 정리된 경로가 아니라 원래 문자열을 돌려준다(한글 경로 등이 바뀌지 않게).
   return next;
 }
