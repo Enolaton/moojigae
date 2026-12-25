@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RecommendationCards, type RecommendationResult } from "@/components/recommendation-cards";
 import { isUuid } from "@/lib/outings";
-import { SERVICE_NAME } from "@/lib/site";
+import { SERVICE_NAME, SHARE_ENABLED } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 async function SharedResult({ params }: { params: PageProps<"/r/[id]">["params"] }) {
   const { id } = await params;
-  if (!isUuid(id)) notFound();
+  if (!SHARE_ENABLED || !isUuid(id)) notFound();
 
   // 로그인 없이 호출 가능한 RPC. 추천 결과(result)만 돌려주고 개인 조건은 포함하지 않는다.
   const supabase = await createClient();

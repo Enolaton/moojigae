@@ -335,7 +335,7 @@ for (let n = 0; n < PERSONAS.length; n++) {
       summary.push("직접 고르기(1장)");
     }
 
-    // 코스 확인, 빼기, 공유 링크
+    // 코스 확인, 빼기, 공유 링크 닫힘
     const course = await coursePlaces(rid);
     check(course.length === kinds.length + 1, `코스 ${course.length}곳(기대 ${kinds.length + 1})`);
     check(new Set(course.map((c) => `${c.name}|${c.lat}|${c.lng}`)).size === course.length, `코스에 같은 곳이 두 번: ${course.map((c) => c.name).join(" → ")}`);
@@ -343,8 +343,10 @@ for (let n = 0; n < PERSONAS.length; n++) {
     await db.query("select public.remove_outing_item($1)", [rid]);
     check((await coursePlaces(rid)).length === course.length - 1, "빼기가 반영되지 않음");
     await as("");
-    const shared = (await one("select public.get_shared_recommendation($1) as s", [rec])).s;
-    check(shared !== null, "공유 링크가 비어 있음");
+    const shareable = await one(
+      "select has_function_privilege('anon', 'public.get_shared_recommendation(uuid)', 'execute') as anon, has_function_privilege('authenticated', 'public.get_shared_recommendation(uuid)', 'execute') as member",
+    );
+    check(!shareable.anon && !shareable.member, "꺼 둔 공유 함수를 실행할 수 있음");
     console.log(`${p.key} ${p.title} · ${branch} · ${first.area_nm} → ${summary.join(" → ")}`);
   } catch (e) {
     fail(`흐름이 멈춤: ${e.message}`);
