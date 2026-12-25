@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { manualCard, placeKey, untilStartLabel, cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
+import { manualCard, placeKey, untilStartLabel, cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes, everyoneReacted } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -519,4 +519,11 @@ test("직접 고른 곳의 카드는 이유가 다르고, 같은 곳인지는 �
   assert.equal(manualCard(n).reason, "직접 고른 곳이에요");
   assert.equal(manualCard(n).grp, "한식 기타");
   assert.equal(placeKey(n), "우리집 근처 식당|37.5|127");
+});
+
+test("모두 반응: 투표자나 카드가 없으면 아니다", () => {
+  assert.equal(everyoneReacted([{ reacted: 3 }, { reacted: 3 }], 3), true);
+  assert.equal(everyoneReacted([{ reacted: 3 }, { reacted: 2 }], 3), false);
+  assert.equal(everyoneReacted([], 3), false);
+  assert.equal(everyoneReacted([{ reacted: 0 }], 0), false);
 });

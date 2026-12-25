@@ -492,3 +492,8 @@ export function cardNoticeFor(kind: ItemKind, hasUrl: boolean): string {
   if (kind === "park") return "열린 시간과 시설 상태는 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요.";
   return "가격·평점·영업시간은 카카오가 주지 않아 보여 드리지 못해요. 링크에서 확인해 주세요.";
 }
+
+/** 투표자가 모두 모든 카드에 반응했는지. 투표자나 카드가 없으면 false. */
+export function everyoneReacted(voters: readonly { reacted: number }[], cardCount: number): boolean {
+  return cardCount > 0 && voters.length > 0 && voters.every((v) => v.reacted >= cardCount);
+}

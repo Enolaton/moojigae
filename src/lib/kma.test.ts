@@ -105,3 +105,22 @@ test("일정이 며칠 뒤든: 가까운 날은 단기, 먼 날은 중기만 부
   assert.deepEqual(await covered("2026-12-25T19:00:00+09:00"), [1, 2, 3, 5, 6, 7, 8, 9, 10]);
   assert.ok(!(await run("2026-12-25T12:00:00+09:00", 7)).called.includes("short"));
 });
+
+test("오류 코드는 실패로 세어 일찍 멈추고, 코드만 한 번 남긴다. 자료 없음(03)은 실패가 아니다", async (t) => {
+  const logs: string[] = [];
+  t.mock.method(console, "error", (m: string) => logs.push(m));
+  const places = Array.from({ length: 30 }, (_, i) => ({ id: i, lat: 37.4 + i * 0.05, lng: 126.9 }));
+  let calls = 0;
+  const reply = (resultCode: string) => async () => (calls++, { response: { header: { resultCode } } });
+
+  await kmaWeather(places, "2026-12-27", [14], { key: "secret-key", now: new Date("2026-12-25T12:00:00+09:00"), get: reply("30") });
+  assert.ok(calls < 12);
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /결과 코드 30/);
+  assert.doesNotMatch(logs[0], /secret-key/);
+
+  calls = 0;
+  await kmaWeather(places, "2026-12-27", [14], { key: "secret-key", now: new Date("2026-12-25T12:00:00+09:00"), get: reply("03") });
+  assert.ok(calls >= 30);
+  assert.equal(logs.length, 1);
+});

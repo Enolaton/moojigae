@@ -132,11 +132,19 @@ export async function kmaWeather(
   const out = new Map<number, KmaWeather>();
   if (!key || places.length === 0) return out;
   let failures = 0;
+  const codes = new Set<string>();
   const call = async (path: string, params: Record<string, string>) => {
     // 공공데이터포털 키는 인코딩본과 디코딩본이 있다. 이미 인코딩됐으면 그대로 붙인다.
     const serviceKey = key.includes("%") ? key : encodeURIComponent(key);
     try {
-      return kmaItems(await get(`${HOST}/${path}?serviceKey=${serviceKey}&${new URLSearchParams({ dataType: "JSON", pageNo: "1", ...params })}`));
+      const json = await get(`${HOST}/${path}?serviceKey=${serviceKey}&${new URLSearchParams({ dataType: "JSON", pageNo: "1", ...params })}`);
+      // 00 정상, 03 자료 없음. 그 밖(키 오류·한도 초과 등)은 HTTP 200 이어도 실패다. 주소에는 키가 있어 코드만 남긴다.
+      const code = String((json as { response?: { header?: { resultCode?: unknown } } } | null)?.response?.header?.resultCode ?? "none").slice(0, 8);
+      if (code !== "00" && code !== "03") {
+        failures++;
+        codes.add(code);
+      }
+      return kmaItems(json);
     } catch {
       failures++;
       return [];
@@ -173,6 +181,6 @@ export async function kmaWeather(
     const w = parseMid(land, temps, tmFc, date, hours);
     if (w) for (const p of places) out.set(p.id, w);
   }
-  if (failures > 0) console.error(`기상청 예보 호출 ${failures}건 실패`);
+  if (failures > 0) console.error(`기상청 예보 호출 ${failures}건 실패${codes.size ? ` (결과 코드 ${[...codes].join(", ")})` : ""}`);
   return out;
 }

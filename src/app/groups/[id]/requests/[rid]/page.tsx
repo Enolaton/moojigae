@@ -3,9 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { PublicMember } from "@/lib/groups";
 import { budgetLabel, isUuid, moodLabel, purposesLabel, todayKst } from "@/lib/outings";
-import { deadlineLimit, deadlinePassed, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, untilStartLabel, type ItemKind, type Reaction } from "@/lib/itinerary";
+import { deadlineLimit, deadlinePassed, everyoneReacted, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, untilStartLabel, type ItemKind, type Reaction } from "@/lib/itinerary";
 import { LateReveal } from "@/components/late-reveal";
 import { PendingButton } from "@/components/pending-button";
+import { SHARE_ENABLED } from "@/lib/site";
 import { RecommendationCards, type RecommendationResult } from "@/components/recommendation-cards";
 import { currentUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -80,15 +81,13 @@ async function RequestDetail({
       .eq("user_id", myId)
       .maybeSingle(),
     // 그룹원이면 추천 결과를 읽을 수 있다(RLS). 가장 최근 것이 현재 추천이다.
-    collecting
-      ? Promise.resolve({ data: null })
-      : supabase
-          .from("recommendations")
-          .select("id, result")
-          .eq("request_id", rid)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+    supabase
+      .from("recommendations")
+      .select("id, result")
+      .eq("request_id", rid)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     confirmed
       ? supabase
           .from("outing_items")
@@ -139,8 +138,9 @@ async function RequestDetail({
   const recResult = rec?.result as RecommendationResult | undefined;
 
   // 마감이 지났는데 아직 안 닫힌 항목이면 지금 닫는다(주기 작업이 없어 읽을 때 판정한다). 닫히면 결과 화면으로 다시 읽는다.
+  // 반응을 안 한 투표자가 탈퇴해 남은 사람이 모두 반응한 상태가 된 항목도 여기서 닫는다(DB 함수가 조건을 다시 확인한다).
   // 닫지 못하면(오류) 무한히 되돌아가지 않도록 그대로 보여 준다.
-  if (openItem?.status === "reacting" && deadlinePassed(openItem.deadline_at)) {
+  if (openItem?.status === "reacting" && (deadlinePassed(openItem.deadline_at) || everyoneReacted(voterRows ?? [], (cardRows ?? []).length))) {
     const { data: settled, error: settleError } = await supabase.rpc("settle_outing_item", { p_item_id: openItem.id });
     if (!settleError && settled && settled !== "reacting") redirect(here);
   }
@@ -399,13 +399,15 @@ async function RequestDetail({
         </p>
       )}
 
-      {rec && !computing && (request.status === "confirmed" ? (
+      {rec && !computing && (!collecting || !hasPlaces) && (request.status === "confirmed" ? (
         <details className="w-full text-left">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">추천 장소 다시 보기</summary>
           <div className="mt-2">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <ShareButton recommendationId={rec.id} />
-          </div>
+          {SHARE_ENABLED && (
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <ShareButton recommendationId={rec.id} />
+            </div>
+          )}
           <RecommendationCards
             headcount={rows.length}
             result={rec.result as RecommendationResult}
@@ -421,7 +423,7 @@ async function RequestDetail({
         <section className="w-full text-left">
           <div className="mb-2 flex items-start justify-between gap-2">
             <h2 className="text-base font-semibold">추천 장소</h2>
-            {hasPlaces && <ShareButton recommendationId={rec.id} />}
+            {SHARE_ENABLED && hasPlaces && <ShareButton recommendationId={rec.id} />}
           </div>
           {!hasPlaces && collecting && iAmParticipant && (
             <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">위의 ‘내 조건’에서 출발 지역이나 이동 조건을 바꾸면 다시 추천해요.</p>
