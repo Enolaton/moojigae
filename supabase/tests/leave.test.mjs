@@ -81,5 +81,25 @@ const voters = async (id) => (await db.query(`select user_id from public.item_vo
   ok((await item(id)).status === "confirmed", "혼자 반응해도 확정");
 }
 
+// (e) 탈퇴: 인계는 계정이 실제로 지워질 때만 일어난다.
+{
+  const { G, R } = await scene();
+  const owner = async () => (await one(`select owner_id from public.groups where id='${G}'`)).owner_id;
+  const creator = async () => (await one(`select created_by from public.outing_requests where id='${R}'`)).created_by;
+  await sql(`select public.prepare_account_deletion('${U}')`);
+  ok((await owner()) === U && (await creator()) === U, "삭제 전 준비 호출만으로는 넘어가지 않음");
+  await sql("begin");
+  await sql(`delete from auth.users where id='${U}'`);
+  await sql("rollback");
+  ok((await owner()) === U && (await creator()) === U, "삭제가 되돌아가면 소유자 그대로");
+
+  // 혼자 있는 모임은 함께 지워진다.
+  const S = "cccccccc-0000-0000-0000-000000000001";
+  await sql(`insert into public.groups (id, name, type, owner_id, invite_code) values ('${S}','s','friends','${U}','solo1')`);
+  await sql(`delete from auth.users where id='${U}'`);
+  ok((await owner()) === V && (await creator()) === V, "삭제하면 가장 먼저 들어온 사람이 이어받음");
+  ok((await one(`select count(*)::int as n from public.groups where id='${S}'`)).n === 0, "혼자 있던 모임은 삭제");
+}
+
 console.log(bad === 0 ? "\n모두 통과" : `\n실패 ${bad}건`);
 process.exit(bad === 0 ? 0 : 1);
