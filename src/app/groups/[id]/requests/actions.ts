@@ -158,7 +158,7 @@ export async function retryRecommendation(requestId: string, groupId: string): P
   if (!me || !request) redirect(here);
 
   const run = await runRecommendation(requestId, { force: request.status === "recommended" });
-  redirect(run.ok || run.reason !== "failed" ? here : `${here}?rec=failed`);
+  redirect(run.ok || (run.reason !== "failed" && run.reason !== "empty") ? here : `${here}?rec=${run.reason}`);
 }
 
 /** 추천 3곳 중 하나에 투표한다(바꿀 수 있다). 참여자만 할 수 있고, 검증은 DB 함수가 한다. */

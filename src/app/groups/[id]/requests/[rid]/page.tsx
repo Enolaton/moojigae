@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import type { PublicMember } from "@/lib/groups";
 import { budgetLabel, isUuid, moodLabel, purposesLabel, todayKst } from "@/lib/outings";
 import { deadlineLimit, deadlinePassed, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, untilStartLabel, type ItemKind, type Reaction } from "@/lib/itinerary";
+import { LateReveal } from "@/components/late-reveal";
 import { PendingButton } from "@/components/pending-button";
 import { RecommendationCards, type RecommendationResult } from "@/components/recommendation-cards";
 import { currentUserId } from "@/lib/supabase/auth";
@@ -36,7 +37,8 @@ async function RequestDetail({
   searchParams: PageProps<"/groups/[id]/requests/[rid]">["searchParams"];
 }) {
   const { id, rid } = await params;
-  const recFailed = (await searchParams).rec === "failed";
+  const recParam = (await searchParams).rec;
+  const recFailed = recParam === "failed";
   if (!isUuid(id) || !isUuid(rid)) notFound();
   const here = `/groups/${id}/requests/${rid}`;
 
@@ -172,9 +174,11 @@ async function RequestDetail({
   const canVote = Boolean(rec) && iAmParticipant && request.status === "recommended";
   const isCreator = request.created_by === myId;
   // 추천을 계산하는 동안은 상태만 먼저 '추천 완료'가 되고 카드는 10~20초 뒤에 저장된다. 그 사이에는 계산 중으로 보이고, 저장되면 바로 읽어 온다.
-  const computing = request.status === "recommended" && !rec;
+  // 장소가 있는 추천이 아직 없으면 계산 중이다. 맞는 곳이 없으면 요청이 '입력 중'으로 돌아간다.
+  const hasPlaces = (recResult?.places.length ?? 0) > 0;
+  const computing = request.status === "recommended" && !hasPlaces;
   // 다른 사람의 입력·투표·반응을 기다리는 동안에는 알림이 안 와도 15초 안에 따라잡는다.
-  const pollMs = livePollMs(request.status, Boolean(rec), openItem?.status) ?? undefined;
+  const pollMs = livePollMs(request.status, hasPlaces, openItem?.status) ?? undefined;
   const items = itemRows ?? [];
   const candidates = (recResult?.places ?? []).map((p) => ({ place_id: p.place_id, name: p.name }));
   const leader = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 1;
@@ -395,7 +399,7 @@ async function RequestDetail({
         </p>
       )}
 
-      {rec && (request.status === "confirmed" ? (
+      {rec && !computing && (request.status === "confirmed" ? (
         <details className="w-full text-left">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">추천 장소 다시 보기</summary>
           <div className="mt-2">
@@ -417,8 +421,11 @@ async function RequestDetail({
         <section className="w-full text-left">
           <div className="mb-2 flex items-start justify-between gap-2">
             <h2 className="text-base font-semibold">추천 장소</h2>
-            <ShareButton recommendationId={rec.id} />
+            {hasPlaces && <ShareButton recommendationId={rec.id} />}
           </div>
+          {!hasPlaces && collecting && (
+            <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">아래에서 출발 지역이나 이동 조건을 바꾸면 다시 추천해요.</p>
+          )}
           <RecommendationCards
             headcount={rows.length}
             result={rec.result as RecommendationResult}
@@ -481,8 +488,28 @@ async function RequestDetail({
         </section>
       )}
 
+      {iAmParticipant && allDone && computing && (
+        <LateReveal ms={90_000}>
+          <form action={retryRecommendation.bind(null, rid, id)} className="w-full">
+            <p className="mb-2 text-center text-sm text-zinc-600 dark:text-zinc-400">추천 계산이 평소보다 오래 걸려요.</p>
+            <PendingButton
+              pendingText="추천을 계산하는 중…"
+              hint="이동시간을 조회해서 10~20초 걸려요. 잠시만 기다려 주세요."
+              className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm dark:border-zinc-700"
+            >
+              다시 계산하기
+            </PendingButton>
+          </form>
+        </LateReveal>
+      )}
+
       {iAmParticipant && allDone && !computing && (collecting || request.status === "recommended") && (
         <form action={retryRecommendation.bind(null, rid, id)} className="w-full">
+          {recParam === "empty" && (
+            <p role="alert" className="mb-2 text-center text-sm text-zinc-600 dark:text-zinc-400">
+              새로 맞는 곳을 찾지 못해 지금 추천을 그대로 두었어요.
+            </p>
+          )}
           {recFailed && (
             <p role="alert" className="mb-2 text-center text-sm text-red-600 dark:text-red-400">
               추천을 만들지 못했어요. 잠시 후 아래 버튼을 다시 눌러 주세요.

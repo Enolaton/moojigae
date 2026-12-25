@@ -134,3 +134,10 @@ test("혼잡도 기준 문구와 결과 안내", () => {
   assert.deepEqual(resultNotes(["C"], 14, 18, hourWindow(14, 18), "now"), []);
   assert.ok(resultNotes(["C"], 14, 18, hourWindow(14, 18), "forecast")[0].includes("시간별 예보"));
 });
+
+test("이동시간이 빠졌거나 '적게' 조건을 확인하지 못했으면 알린다", () => {
+  const w = hourWindow(null, null);
+  assert.ok(!resultNotes(["C"], null, null, w, "now").join(" ").includes("이동"));
+  assert.match(resultNotes(["C"], null, null, w, "now", { missing: true }).join(" "), /이동은? ?.*넣지 않았어요|이동을 넣지 않았어요/);
+  assert.match(resultNotes(["C", "D"], null, null, w, "now", { overRisk: true }).join(" "), /조건보다 먼 곳/);
+});

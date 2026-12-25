@@ -26,6 +26,7 @@ import {
   type PlaceInfo,
   type Person,
   spreadTop,
+  scoreCheckedFirst,
 } from "./recommend.ts";
 
 function place(over: Partial<PlaceInfo> & { id: number }): PlaceInfo {
@@ -491,4 +492,40 @@ test("목적에 맞는 행사 분류만 보여 준다", () => {
   assert.deepEqual([...eventKindsFor(["show"])!], ["show"]);
   assert.deepEqual([...eventKindsFor(["meal", "activity"])!].sort(), ["activity"]);
   assert.deepEqual([...eventKindsFor(["culture", "show"])!].sort(), ["culture", "show"]);
+});
+
+test("예산: 상한과 같으면 안에 있다고 말하고, 조금이라도 넘으면 말하지 않는다", () => {
+  const paid = (won: number) => place({ id: 1, pay_cnt: 100, pay_amt_min: won * 100, pay_amt_max: won * 100 });
+  const reasons = (won: number) => scorePlaces(base([paid(won)], [person({ id: "a" })], { budgetBand: 1 })).ranked[0].reasons.join(" ");
+  assert.match(reasons(20_000), /예산\(20,000원 이하\) 안에/);
+  assert.doesNotMatch(reasons(22_000), /예산/);
+});
+
+test("날씨: 기온 자료가 없는 야외 장소는 날씨가 괜찮다고 말하지 않는다", () => {
+  const park = (temp: number | null) => scorePlaces(base([place({ id: 1, category: "공원", temp })], [person({ id: "a" })])).ranked[0].reasons.join(" ");
+  assert.match(park(20), /날씨가 괜찮아요/);
+  assert.doesNotMatch(park(null), /날씨/);
+});
+
+test("이동: '적게'는 다른 사람의 조회가 실패해도 아는 시간으로 제외한다", () => {
+  const people = [person({ id: "a", tolerance: "little" }), person({ id: "b" })];
+  const r = scorePlaces(base([place({ id: 1 }), place({ id: 2 })], people, { travel: { 1: { a: 10, b: 10 }, 2: { a: 90, b: null } } }));
+  assert.deepEqual(r.ranked.map((x) => x.place_id), [1]);
+  assert.equal(r.excluded.travel, 1);
+});
+
+test("이동: 확인한 곳이 있으면 '적게' 조건을 확인하지 못한 곳은 뺀다", () => {
+  const people = [person({ id: "a", tolerance: "little" })];
+  const travel = { 1: { a: 10 }, 2: { a: null } };
+  const r = scoreCheckedFirst({ ...base([place({ id: 1 }), place({ id: 2 })], people), travel });
+  assert.deepEqual(r.ranked.map((x) => x.place_id), [1]);
+  assert.ok(r.used.includes("D"));
+});
+
+test("이동: 조회가 모두 실패하면 결과를 비우지 않고 이동 항목만 뺀다", () => {
+  const people = [person({ id: "a", tolerance: "little" })];
+  const travel = { 1: { a: null }, 2: { a: null } };
+  const r = scoreCheckedFirst({ ...base([place({ id: 1 }), place({ id: 2 })], people), travel });
+  assert.equal(r.ranked.length, 2);
+  assert.ok(!r.used.includes("D"));
 });
