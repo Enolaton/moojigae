@@ -22,6 +22,7 @@ import {
 import { todayKst } from "./outings.ts";
 import { isOverlapping } from "./place-overlaps.ts";
 import { forecastWeather } from "./forecast.ts";
+import { kmaWeather, type KmaWeather } from "./kma.ts";
 import { hourWindow, windowLabel, type HourWindow } from "./time-window.ts";
 import { estimateMinutes, haversineKm, parseTolerance } from "./travel.ts";
 import { createAdminClient } from "./supabase/admin.ts";
@@ -212,7 +213,7 @@ export function congestNote(date: string, startHour: number | null, endHour: num
 }
 
 /** 날씨 점수의 근거: 지금 관측값(오늘), 시간별 예보(24시간 안), 없음. */
-export type WeatherSource = "now" | "forecast" | "off";
+export type WeatherSource = "now" | "forecast" | "kma" | "kma-mid" | "off";
 
 /** 결과 화면에 한 줄로 알릴 사항: 시각 미정 기준, 혼잡도·날씨를 점수에 쓰지 못한 이유. */
 export function resultNotes(
@@ -227,6 +228,8 @@ export function resultNotes(
   else if (w.basis === "default") notes.push("만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요.");
   else if (w.basis !== "range") notes.push(`만나는 시간이 일부만 정해져 ${w.hours[0]}~${w.hours[w.hours.length - 1] + 1}시 평소 혼잡도로 계산했어요.`);
   if (weather === "forecast") notes.push("날씨는 시간별 예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
+  if (weather === "kma") notes.push("날씨는 기상청 단기예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
+  if (weather === "kma-mid") notes.push("날씨는 기상청 중기예보를 참고해 점수에만 반영했어요. 예보는 바뀔 수 있어요.");
   if (weather === "off") notes.push("날씨는 오늘 일정과 24시간 안의 예보가 있는 일정에만 반영해요. 이번 점수에는 넣지 않았어요.");
   return notes;
 }
@@ -341,7 +344,14 @@ async function compute(
     }),
   );
   // 일부 장소만 예보가 있으면 비교가 고르지 않아, 절반 이상일 때만 쓴다.
-  const weather: WeatherSource = today ? "now" : forecasts.size > 0 && forecasts.size * 2 >= snaps.length ? "forecast" : "off";
+  let weather: WeatherSource = today ? "now" : forecasts.size > 0 && forecasts.size * 2 >= snaps.length ? "forecast" : "off";
+  // 24시간 예보보다 먼 날짜는 기상청 예보를 쓴다. 인증키가 없으면 빈 값이라 지금처럼 날씨를 뺀다.
+  let kma = new Map<number, KmaWeather>();
+  if (weather === "off") {
+    const located = places.flatMap((p) => (p.lat === null || p.lng === null ? [] : [{ id: p.id, lat: Number(p.lat), lng: Number(p.lng) }]));
+    kma = await kmaWeather(located, request.target_date, window.hours);
+    if (kma.size > 0 && kma.size * 2 >= located.length) weather = [...kma.values()][0]!.soft ? "kma-mid" : "kma";
+  }
 
   const coords = new Map(places.map((p) => [p.id, p]));
   const placeInfos: PlaceInfo[] = places.flatMap((p) => {
@@ -349,7 +359,8 @@ async function compute(
     if (!s || p.lat === null || p.lng === null) return []; // 실시간 데이터가 없는 장소는 추천하지 않는다
     const cg = congestion.get(p.id) ?? null;
     const cm = commerceOf.get(p.id) ?? s;
-    const fc = weather === "forecast" ? forecasts.get(p.id) : undefined;
+    const far = weather === "kma" || weather === "kma-mid" ? kma.get(p.id) : undefined;
+    const fc = weather === "forecast" ? forecasts.get(p.id) : far;
     return [
       {
         id: p.id,
@@ -371,6 +382,7 @@ async function compute(
         pm25: today && s.pm25 !== null ? Number(s.pm25) : null,
         air_idx: today ? s.air_idx : null,
         weather_alerts: today ? s.weather_alerts : null,
+        ...(far?.soft ? { weather_soft: true } : {}),
       },
     ];
   });

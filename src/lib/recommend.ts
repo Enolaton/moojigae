@@ -61,6 +61,8 @@ export interface PlaceInfo {
   pm25: number | null;
   air_idx: string | null;
   weather_alerts: unknown[] | null;
+  /** 중기예보처럼 거친 예보면 true. 비·눈이어도 야외 장소를 빼지 않고 점수만 낮춘다. */
+  weather_soft?: boolean;
   /**
    * 코스 날짜에 이 장소 근처에서 열리는 행사 수(분류별). 목적 점수에만 쓰인다.
    * 없으면(조회하지 않았으면) 상권·분류로만 어림한다. 2026-12-08 시뮬레이션용으로 추가했고 서비스에는 아직 연결하지 않았다.
@@ -351,7 +353,7 @@ export function isOutdoor(place: PlaceInfo): boolean {
 
 /** 비·눈·기상특보·미세먼지 나쁨이면 야외 장소를 제외한다. */
 export function weatherBlocked(place: PlaceInfo): string | null {
-  if (!isOutdoor(place)) return null;
+  if (!isOutdoor(place) || place.weather_soft) return null;
   const type = place.precpt_type;
   if ((type && type !== "없음") || (place.precipitation ?? 0) > 0) return "비·눈이 와요";
   if (place.weather_alerts && place.weather_alerts.length > 0) return "기상특보가 있어요";
@@ -361,6 +363,7 @@ export function weatherBlocked(place: PlaceInfo): string | null {
 
 export function weatherScore(place: PlaceInfo): number {
   if (!isOutdoor(place)) return 0.8; // 실내 중심은 날씨 영향이 적다
+  if (place.weather_soft && place.precpt_type && place.precpt_type !== "없음") return 0.2;
   if (place.temp === null) return 0.7;
   const dist = place.temp < 12 ? 12 - place.temp : place.temp > 26 ? place.temp - 26 : 0;
   return clamp01(1 - dist / 15);

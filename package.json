@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:db": "node --no-warnings supabase/tests/cards.test.mjs && node --no-warnings supabase/tests/deadline.test.mjs && node --no-warnings supabase/tests/commerce.test.mjs",
+    "test:db": "node --no-warnings supabase/tests/cards.test.mjs && node --no-warnings supabase/tests/deadline.test.mjs && node --no-warnings supabase/tests/commerce.test.mjs && node --no-warnings supabase/tests/leave.test.mjs && node --no-warnings --experimental-strip-types supabase/tests/personas-flow.test.mjs",
     "test": "node --no-warnings --test supabase/functions/collect-citydata/*.test.ts supabase/functions/collect-events/*.test.ts supabase/functions/collect-kopis/*.test.ts supabase/functions/collect-tourapi/*.test.ts src/lib/*.test.ts"
   },
   "dependencies": {

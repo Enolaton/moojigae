@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { PublicMember } from "@/lib/groups";
 import { budgetLabel, isUuid, moodLabel, purposesLabel, todayKst } from "@/lib/outings";
-import { deadlineLimit, deadlinePassed, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, type ItemKind, type Reaction } from "@/lib/itinerary";
+import { deadlineLimit, deadlinePassed, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, untilStartLabel, type ItemKind, type Reaction } from "@/lib/itinerary";
 import { PendingButton } from "@/components/pending-button";
 import { RecommendationCards, type RecommendationResult } from "@/components/recommendation-cards";
 import { currentUserId } from "@/lib/supabase/auth";
@@ -165,6 +165,7 @@ async function RequestDetail({
   // 서울 기준 오늘이 일정 날짜 이후이고 코스가 확정됐으면 평가할 수 있다.
   const canRate = Boolean(rec) && iAmParticipant && request.status === "confirmed" && request.target_date <= todayKst();
   const deadlineMax = deadlineLimit(request.target_date, request.start_hour);
+  const until = untilStartLabel(request.target_date, request.start_hour);
   const closedItem = openItem?.status === "closed";
   const needed = likesNeeded(deckVoters.length);
   const topCards = maxLikes > 0 ? deckCards.filter((c) => (likesOf.get(c.id) ?? 0) === maxLikes) : [];
@@ -315,7 +316,7 @@ async function RequestDetail({
           )}
           {isCreator && closedItem && maxLikes < needed && (
             deckCards.length + 10 <= MAX_CARDS_PER_ITEM ? (
-              <ReselectForm groupId={id} requestId={rid} itemId={openItem.id} deadlineMax={deadlineMax} />
+              <ReselectForm groupId={id} requestId={rid} itemId={openItem.id} deadlineMax={deadlineMax} until={until} />
             ) : (
               <p className="mt-3 text-xs text-zinc-500">더 받을 후보가 없어요. 최다 좋아요로 정하거나 항목을 취소해 주세요.</p>
             )
@@ -328,7 +329,7 @@ async function RequestDetail({
       {isCreator && request.status === "confirmed" && !openItem && items.length > 0 && items.length < MAX_ITEMS && (
         <section className="w-full text-left">
           <h2 className="mb-2 text-base font-semibold">일정 추가하기</h2>
-          <AddItemPanel key={items.length} groupId={id} requestId={rid} lastName={items[items.length - 1].name ?? ""} deadlineMax={deadlineMax} purposes={request.purposes} />
+          <AddItemPanel key={items.length} groupId={id} requestId={rid} lastName={items[items.length - 1].name ?? ""} deadlineMax={deadlineMax} until={until} purposes={request.purposes} />
         </section>
       )}
 

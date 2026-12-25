@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
+import { manualCard, placeKey, untilStartLabel, cardNoticeFor, MIXED_REASON, nearReasonFor, acceptsKind, acceptsNearby, deferOverflow, firstDeck, SHOPPING_REASON, interleaveNearby, ADDABLE_KINDS, ITEM_KINDS, KIND_SEARCH, KIND_LABELS, NEARBY_CATEGORIES, parseCategory, parseNearby, pickDeck, likesNeeded, reactErrorMessage, DECK_SIZE, REACTIONS, deadlineLimit, parseDeadlineHours, remainingLabel, groupScore, pickNextDeck, MAX_DEADLINE_HOURS, deadlinePassed, withoutPlaces, type Nearby, kindsForPurposes } from "./itinerary.ts";
 
 test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를 먼저 쓴다", () => {
   const body = {
@@ -29,7 +29,7 @@ test("주변 검색 응답: 이름·좌표가 맞는 것만, 도로명 주소를
     lng: 127.056,
     url: "https://place.map.kakao.com/1",
     kind_label: "한식 · 국밥",
-    group: "한식",
+    group: "한식 국밥·탕·찌개",
     categoryName: "음식점 > 한식 > 국밥",
   });
   assert.equal(r[1].url, null);
@@ -121,13 +121,13 @@ test("담을 수 있는 종류는 add_outing_item 이 받는 종류의 부분집
 
 test("분류 문구: 큰 분류를 먼저 보여 주고, 3단계는 음식 종류를 나누는 분류에서만 붙인다", () => {
   const c = (s: unknown) => parseCategory(s);
-  assert.deepEqual(c("음식점 > 한식 > 곰탕"), { group: "한식", label: "한식 · 곰탕" });
-  assert.deepEqual(c("음식점 > 일식 > 참치회"), { group: "일식", label: "일식 · 참치회" });
-  assert.deepEqual(c("음식점 > 한식 > 육류,고기 > 불고기,두루치기"), { group: "한식", label: "한식 · 육류,고기" });
+  assert.deepEqual(c("음식점 > 한식 > 곰탕"), { group: "한식 국밥·탕·찌개", label: "한식 · 곰탕" });
+  assert.deepEqual(c("음식점 > 일식 > 참치회"), { group: "일식 초밥·롤·회", label: "일식 · 참치회" });
+  assert.deepEqual(c("음식점 > 한식 > 육류,고기 > 불고기,두루치기"), { group: "한식 고기", label: "한식 · 육류,고기" });
   assert.deepEqual(c("음식점 > 분식 > 떡볶이 > 청년다방"), { group: "분식", label: "분식" }); // 가게 이름은 보여 주지 않는다
   assert.deepEqual(c("음식점 > 술집 > 오뎅바 > 투다리"), { group: "술집", label: "술집" });
-  assert.deepEqual(c("음식점 > 샐러드"), { group: "샐러드", label: "샐러드" });
-  assert.deepEqual(c("음식점 > 한식"), { group: "한식", label: "한식" });
+  assert.deepEqual(c("음식점 > 샐러드"), { group: "기타", label: "샐러드" });
+  assert.deepEqual(c("음식점 > 한식"), { group: "한식 기타", label: "한식" });
   assert.deepEqual(c(undefined), { group: "", label: "" });
 });
 
@@ -321,7 +321,7 @@ test("parseCategory: 공원은 분류 위치와 상관없이 공원으로 묶고
   assert.deepEqual(parseCategory("여행 > 공원 > 도시근린공원"), { group: "공원", label: "공원 · 도시근린공원" });
   assert.deepEqual(parseCategory("여행 > 관광,명소 > 공원 > 한강시민공원"), { group: "공원", label: "공원 · 한강시민공원" });
   assert.deepEqual(parseCategory("여행 > 공원"), { group: "공원", label: "공원" });
-  assert.deepEqual(parseCategory("음식점 > 한식 > 곰탕"), { group: "한식", label: "한식 · 곰탕" });
+  assert.deepEqual(parseCategory("음식점 > 한식 > 곰탕"), { group: "한식 국밥·탕·찌개", label: "한식 · 곰탕" });
 });
 
 test("acceptsNearby: 세부 분류 없이 '여행 > 공원'뿐인 곳은 이름이 공원다울 때만 받는다(카카오가 가게를 공원으로 분류한다)", () => {
@@ -489,4 +489,34 @@ test("일정 목적에 맞는 종류를 앞에 둔다", () => {
   assert.deepEqual(kindsForPurposes(["show", "meal"]).slice(0, 3), ["restaurant", "drink", "culture"]);
   assert.deepEqual(kindsForPurposes(null), [...ADDABLE_KINDS]);
   assert.equal(kindsForPurposes(["walk"]).length, ADDABLE_KINDS.length);
+});
+
+test("식당 분류는 한식·일식·양식·중식만 3단계 학습 단위로 나눈다", () => {
+  const unit = (c: string) => parseCategory(c).group;
+  assert.equal(unit("음식점 > 한식 > 육류,고기"), "한식 고기");
+  assert.equal(unit("음식점 > 한식 > 국수 > 칼국수"), "한식 국수·냉면");
+  assert.equal(unit("음식점 > 한식 > 국밥"), "한식 국밥·탕·찌개");
+  assert.equal(unit("음식점 > 한식"), "한식 기타");
+  assert.equal(unit("음식점 > 일식 > 초밥,롤"), "일식 초밥·롤·회");
+  assert.equal(unit("음식점 > 양식 > 이탈리안"), "양식 이탈리안");
+  assert.equal(unit("음식점 > 중식 > 양꼬치"), "중식 양꼬치");
+  assert.equal(unit("음식점 > 분식 > 떡볶이"), "분식");
+  assert.equal(unit("음식점 > 샐러드"), "기타");
+  assert.equal(unit("음식점 > 술집 > 호프"), "술집");
+  assert.equal(unit("음식점 > 간식 > 제과,베이커리"), "간식");
+});
+
+test("일정까지 남은 시간: 시작 시각이 없으면 일정 날짜 0시까지, 지났으면 보여 주지 않는다", () => {
+  const now = new Date("2026-12-25T00:30:00+09:00");
+  assert.equal(untilStartLabel("2026-12-25", 14, now), "일정까지 13시간");
+  assert.equal(untilStartLabel("2026-12-27", null, now), "일정 날짜까지 47시간");
+  assert.equal(untilStartLabel("2026-12-25", null, now), null);
+  assert.equal(untilStartLabel("2026-12-25", 1, now), null);
+});
+
+test("직접 고른 곳의 카드는 이유가 다르고, 같은 곳인지는 이름과 좌표로 맞춘다", () => {
+  const n: Nearby = { name: "우리집 근처 식당", address: "서울", lat: 37.5, lng: 127, url: null, kind_label: "한식", group: "한식 기타" };
+  assert.equal(manualCard(n).reason, "직접 고른 곳이에요");
+  assert.equal(manualCard(n).grp, "한식 기타");
+  assert.equal(placeKey(n), "우리집 근처 식당|37.5|127");
 });

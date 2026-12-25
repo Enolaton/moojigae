@@ -107,7 +107,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td className={td}>카카오</td>
-              <td className={td}>이동시간 계산과 주변 식당·카페·술집 검색. 출발 지역과 장소의 좌표만 전달하고 이용자를 알아볼 수 있는 정보는 보내지 않습니다.</td>
+              <td className={td}>이동시간 계산, 출발 지역 검색, 정한 장소 주변의 식당·카페·술·공원·쇼핑·문화·체험 검색. 출발 지역과 장소의 좌표, 이용자가 검색창에 입력한 지하철역·장소 이름을 전달하고 계정 등 이용자를 알아볼 수 있는 정보는 함께 보내지 않습니다.</td>
               <td className={td}>대한민국</td>
             </tr>
           </tbody>
