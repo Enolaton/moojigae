@@ -82,6 +82,15 @@ test("safeNextPath: 내부 경로만 허용", () => {
   }
 });
 
+test("safeNextPath: 해석하면 외부 주소가 되는 값은 거부", () => {
+  for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r/evil.com", "/\t\\evil.com", "/.//evil.com", "/x/..//evil.com", "/%2e//evil.com"]) {
+    assert.equal(safeNextPath(bad), "/", JSON.stringify(bad));
+  }
+  for (const good of ["/groups/1?a=b#c", "/join?code=ab12", "/모임/1"]) {
+    assert.equal(safeNextPath(good), good);
+  }
+});
+
 test("내 정보 수정에서는 동의 없이도 통과한다", () => {
   const noConsent = { nickname: "무지개", birth_year: "1999" };
   assert.equal(parseProfileForm(form(noConsent), NOW).ok, false);
