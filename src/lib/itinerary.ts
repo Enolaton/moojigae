@@ -142,6 +142,29 @@ const KAKAO_PLACE_URL = /^https:\/\/place\.map\.kakao\.com\//;
 const DETAIL_GROUPS = ["한식", "일식", "양식", "중식", "패션"];
 
 /** 카카오 분류 문자열("음식점 > 한식 > 곰탕")을 큰 분류와 화면용 문구로 나눈다. */
+/**
+ * 식당 카드의 학습 단위(docs/ITEMS_DESIGN.md §4): 한식·일식·양식·중식은 3단계로 나눠 "한식 고기"처럼 쓰고,
+ * 곳 수가 적은 퓨전요리·샐러드·도시락·뷔페는 "기타"로 묶는다. 그 밖은 2단계 그대로다.
+ * 큰 분류는 단위의 첫 낱말이라 `topGroup` 으로 되돌릴 수 있다.
+ */
+const LEARNING_UNITS: Record<string, [RegExp, string][]> = {
+  한식: [[/육류|고기/, "고기"], [/해물|생선/, "해물·생선"], [/국수|냉면/, "국수·냉면"], [/국밥|설렁탕|곰탕|해장국|감자탕|찌개|탕/, "국밥·탕·찌개"]],
+  일식: [[/돈까스|우동/, "돈까스·우동"], [/초밥|롤|참치|회/, "초밥·롤·회"], [/라면|라멘/, "라멘"]],
+  양식: [[/이탈리/, "이탈리안"], [/피자/, "피자"], [/햄버거/, "햄버거"], [/멕시/, "멕시칸"]],
+  중식: [[/양꼬치/, "양꼬치"], [/중국요리/, "중국요리"]],
+};
+const SMALL_GROUPS = ["퓨전요리", "샐러드", "도시락", "뷔페"];
+
+export function learningUnit(top: string, detail: string): string {
+  if (SMALL_GROUPS.includes(top)) return "기타";
+  const rules = LEARNING_UNITS[top];
+  if (!rules) return top;
+  return `${top} ${rules.find(([re]) => re.test(detail))?.[1] ?? "기타"}`;
+}
+
+/** 학습 단위의 큰 분류: "한식 고기" → "한식". */
+export const topGroup = (group: string) => group.split(" ")[0]!;
+
 export function parseCategory(categoryName: unknown): { group: string; label: string } {
   const parts = typeof categoryName === "string" ? categoryName.split(">").map((p) => p.trim()).filter(Boolean) : [];
   // 공원은 "여행 > 공원 > 도시근린공원"처럼 오지만 "여행 > 관광,명소 > 공원 > …"로 올 수도 있어 위치와 상관없이 찾는다.
@@ -160,6 +183,7 @@ export function parseCategory(categoryName: unknown): { group: string; label: st
   if (top === "미술,공예") return { group: detail || top, label: detail || "공방·공예" };
   if (top === "사진" && parts[3] === "즉석사진") return { group: "즉석사진", label: "포토부스" };
   // 패션은 의류판매·패션잡화점이 전혀 다른 가게라 3단계를 큰 분류로 쓴다(처음 3장을 서로 다른 분류로 섞고 반응을 배우는 단위).
+  if (parts[0] === "음식점") return { group: learningUnit(top, detail), label };
   return { group: top === "패션" && detail ? detail : top, label };
 }
 
@@ -271,8 +295,9 @@ export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE, n
   const seenGroups = new Set<string>();
   for (const n of nearby) {
     if (explore.length >= EXPLORE_COUNT) break;
-    if (!n.group || seenGroups.has(n.group)) continue;
-    seenGroups.add(n.group);
+    // 처음 몇 장은 큰 분류가 서로 달라야 한다(같은 한식의 고기·해물이 아니라 한식·일식·분식).
+    if (!n.group || seenGroups.has(topGroup(n.group))) continue;
+    seenGroups.add(topGroup(n.group));
     explore.push(n);
   }
   const used = new Set(explore);
@@ -282,6 +307,25 @@ export function pickDeck(nearby: Nearby[], baseName: string, size = DECK_SIZE, n
     ...near.map((n) => card(n, nearReason)),
   ].slice(0, size);
 }
+
+/** 후보가 부족할 때 만든 사람이 이름으로 찾아 넣는 검색 반경(m)과 검색어 길이 상한. */
+export const MANUAL_RADIUS_M = 5000;
+export const MANUAL_QUERY_MAX = 30;
+
+/** 검색 결과를 서버에서 다시 맞춰 보는 열쇠. 화면이 보낸 좌표는 믿지 않고, 같은 검색을 다시 해 이 값이 같은 곳을 쓴다. */
+export const placeKey = (n: { name: string; lat: number; lng: number }) => `${n.name}|${n.lat}|${n.lng}`;
+
+/** 만든 사람이 직접 고른 곳의 카드. */
+export const manualCard = (n: Nearby): DeckCard => ({
+  name: n.name,
+  address: n.address || null,
+  lat: n.lat,
+  lng: n.lng,
+  url: n.url,
+  label: n.kind_label || null,
+  grp: n.group || null,
+  reason: "직접 고른 곳이에요",
+});
 
 /** 최소 기준: 좋아요가 투표자의 절반 이상이어야 기준을 넘긴다(1명 1표, 4명 2표, 8명 4표). */
 export const likesNeeded = (voters: number) => Math.ceil(voters / 2);
@@ -324,6 +368,14 @@ export function deadlineLimit(targetDate: string, startHour: number | null, now:
   if (targetDate <= today && startHour === null) return MAX_DEADLINE_HOURS;
   if (hoursLeft < MIN_HOURS_FOR_DEADLINE) return 0;
   return Math.min(MAX_DEADLINE_HOURS, Math.floor(hoursLeft) - 1);
+}
+
+/** 마감 고르기에 보여 줄 "일정까지 N시간". 시작 시각이 없으면 일정 날짜 0시까지다. 이미 지났으면 null. */
+export function untilStartLabel(targetDate: string, startHour: number | null, now: Date = new Date()): string | null {
+  const startMs = Date.parse(`${targetDate}T${String(startHour ?? 0).padStart(2, "0")}:00:00+09:00`);
+  const hours = Math.floor((startMs - now.getTime()) / 3_600_000);
+  if (!Number.isFinite(hours) || hours < 1) return null;
+  return `${startHour === null ? "일정 날짜" : "일정"}까지 ${hours}시간`;
 }
 
 /**

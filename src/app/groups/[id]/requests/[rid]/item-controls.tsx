@@ -67,7 +67,7 @@ export function CancelItemButton({ groupId, requestId }: { groupId: string; requ
  * 닫힌 항목(동률·기준 미달)에서 새 카드 10장을 이어 받아 다시 반응받는다. 이전 반응은 그대로 두고, 모임의 분류별 반응으로 순서를 정한다.
  * 요청을 만든 사람에게만 보인다.
  */
-export function ReselectForm({ groupId, requestId, itemId, deadlineMax }: { groupId: string; requestId: string; itemId: string; deadlineMax: number }) {
+export function ReselectForm({ groupId, requestId, itemId, deadlineMax, until }: { groupId: string; requestId: string; itemId: string; deadlineMax: number; until: string | null }) {
   const [state, action, pending] = useActionState<ItemActionState, FormData>(reselectItemAction, {});
   return (
     <form action={action} className="mt-3 flex flex-col gap-2 rounded-lg border border-zinc-200 px-3 py-3 dark:border-zinc-800">
@@ -75,7 +75,7 @@ export function ReselectForm({ groupId, requestId, itemId, deadlineMax }: { grou
       <input type="hidden" name="request_id" value={requestId} />
       <input type="hidden" name="item_id" value={itemId} />
       <p className="text-xs text-zinc-500">지금까지의 반응은 그대로 두고 새 카드 10장을 더 받아요. 모임이 좋아한 종류가 앞에 와요.</p>
-      <DeadlineField max={deadlineMax} />
+      <DeadlineField max={deadlineMax} until={until} />
       <div>
         <button
           type="submit"

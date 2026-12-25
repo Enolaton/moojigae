@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { liveSignature, shouldRefresh } from "@/lib/live-signature";
 
 /** 실시간 연결이 끊긴 동안 화면을 새로 읽는 간격(ms). */
 const FALLBACK_POLL_MS = 15_000;
@@ -13,6 +14,30 @@ const SLOW_AFTER_MS = 90_000;
 const SLOW_AFTER_MIN_MS = 5_000;
 /** 탭이 이 시간 넘게 숨어 있다 돌아오면 바로 새로 읽는다(ms). */
 const HIDDEN_REFRESH_MS = 5_000;
+
+/** 화면에 보이는 진행 상황의 요약. 하나라도 읽지 못하면 null(그때는 화면을 새로 읽는다). */
+async function readSignature(supabase: ReturnType<typeof createClient>, requestId: string): Promise<string | null> {
+  const [requests, participants, recommendations, items, voters] = await Promise.all([
+    supabase.from("outing_requests").select("status").eq("id", requestId),
+    supabase.from("request_participants").select("user_id, submitted_at").eq("request_id", requestId),
+    supabase.from("recommendations").select("id").eq("request_id", requestId),
+    supabase.from("outing_items").select("id, status, name, deadline_at").eq("request_id", requestId),
+    supabase.from("item_voters").select("item_id, user_id, reacted, outing_items!inner(request_id)").eq("outing_items.request_id", requestId),
+  ]);
+  const ids = (recommendations.data ?? []).map((r) => r.id);
+  const votes = ids.length ? await supabase.from("votes").select("user_id, choice, rating").in("recommendation_id", ids) : { data: [], error: null };
+  if ([requests, participants, recommendations, items, voters, votes].some((r) => r.error)) return null;
+  // 로그인이 풀리면 RLS 는 오류가 아니라 빈 목록을 준다. 요청 행은 이 화면의 누구나 읽을 수 있어야 한다.
+  if (!requests.data?.length) return null;
+  return liveSignature({
+    requests: requests.data ?? [],
+    participants: participants.data ?? [],
+    recommendations: recommendations.data ?? [],
+    votes: votes.data ?? [],
+    items: items.data ?? [],
+    voters: voters.data ?? [],
+  });
+}
 
 /**
  * 같은 요청의 참여자가 조건을 입력하거나, 추천에 투표하거나, 항목이 열리고 정해지거나, 카드 반응 수가 바뀌면 화면을 새로 읽는다.
@@ -26,18 +51,26 @@ export function RequestLive({ requestId, myId, pollMs }: { requestId: string; my
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 실시간 알림과 별개로, 다른 사람의 진행을 곧 보여 줘야 하는 상태에서는 화면이 보이는 동안 이 간격으로 새로 읽는다.
+  // 실시간 알림과 별개로, 다른 사람의 진행을 곧 보여 줘야 하는 상태에서는 화면이 보이는 동안 이 간격으로 확인한다.
+  // 확인은 브라우저가 Supabase 를 직접 읽고, 화면 전체를 다시 읽는 것은 바뀌었을 때와 아래의 60초 보조 새로 읽기뿐이다.
   // 실시간 알림이 늦거나 놓칠 수 있어(2026-12-20 운영에서 한 번 10초 넘게 걸림, 같은 시각 직접 구독은 1초 만에 받음.
   // 12-21 재측정에서는 몇 분 열어 둔 화면도 4~6초 안에 반영돼 원인은 못 찾음) 알림에만 기대지 않는다.
   // 간격이 5초 미만이면 추천 계산을 기다리는 짧은 새로 읽기라, 90초가 지나면 15초 간격으로 늦춘다.
   useEffect(() => {
     if (!pollMs) return;
+    const supabase = createClient();
     const started = Date.now();
     let stop = false;
     let id: ReturnType<typeof setTimeout>;
-    const tick = () => {
+    let last: string | null = null;
+    const tick = async () => {
       if (stop) return;
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") {
+        const sig = await readSignature(supabase, requestId).catch(() => null);
+        if (stop) return;
+        if (shouldRefresh(last, sig)) router.refresh();
+        last = sig;
+      }
       const slow = pollMs < SLOW_AFTER_MIN_MS && Date.now() - started > SLOW_AFTER_MS;
       id = setTimeout(tick, slow ? FALLBACK_POLL_MS : pollMs);
     };
@@ -46,7 +79,7 @@ export function RequestLive({ requestId, myId, pollMs }: { requestId: string; my
       stop = true;
       clearTimeout(id);
     };
-  }, [pollMs, router]);
+  }, [pollMs, requestId, router]);
 
   useEffect(() => {
     const supabase = createClient();
