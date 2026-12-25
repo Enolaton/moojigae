@@ -491,14 +491,15 @@ export function scorePlaces(input: EngineInput): EngineResult {
     }
     const row = input.travel?.[place.id];
     if (row) {
+      // 시간을 아는 사람의 '적게' 제한은 다른 사람의 조회가 실패했어도 적용한다.
       const minutes = people.map((p) => row[p.id]);
+      const f = people.map((p, i) => (typeof minutes[i] === "number" ? travelFit(minutes[i] as number, p.tolerance) : null));
+      if (f.some((x) => x?.excluded)) {
+        excluded.travel++;
+        continue;
+      }
       if (minutes.every((m): m is number => typeof m === "number")) {
-        const f = people.map((p, i) => travelFit(minutes[i] as number, p.tolerance));
-        if (f.some((x) => x.excluded)) {
-          excluded.travel++;
-          continue;
-        }
-        fits.set(place.id, f);
+        fits.set(place.id, f as TravelFit[]);
         maxMinutes.set(place.id, Math.max(...(minutes as number[])));
       }
     }
@@ -604,6 +605,24 @@ export function coverPurposes(ranked: Scored[], purposes: readonly string[], pla
  * input.travel 에 직선거리로 어림한 시간(estimateMinutes)을 넣으면 너무 먼 곳이 미리 빠지고 이동 점수도 반영돼,
  * 정작 이동 조건 때문에 최종 후보가 3곳보다 적게 남는 일이 줄어든다.
  */
+/** '적게'인 사람의 이동시간을 모르는 곳. 제한을 넘는지 확인하지 못한 곳이다. */
+export function travelUnchecked(people: readonly Person[], travel: TravelMatrix, placeId: number): boolean {
+  return people.some((p) => p.tolerance === "little" && typeof travel[placeId]?.[p.id] !== "number");
+}
+
+/**
+ * 경로 조회가 일부 실패했을 때: '적게' 조건을 확인한 곳만으로 먼저 점수를 낸다(3곳보다 적어도 그대로 쓴다).
+ * 확인한 곳이 하나도 없으면(경로 서비스 장애 등) 전부로 낸다. 그러지 않으면 '적게'가 있는 모임은 결과가 비게 된다.
+ */
+export function scoreCheckedFirst(input: EngineInput & { travel: TravelMatrix }): EngineResult {
+  const checked = input.places.filter((p) => !travelUnchecked(input.people, input.travel, p.id));
+  if (checked.length > 0 && checked.length < input.places.length) {
+    const result = scorePlaces({ ...input, places: checked });
+    if (result.ranked.length > 0) return result;
+  }
+  return scorePlaces(input);
+}
+
 /**
  * 순위 목록에서 k 곳을 고르되, 이미 고른 곳과 영역이 거의 겹치는 곳(overlaps)은 건너뛴다(점수 순서는 유지).
  * 광화문·덕수궁과 광화문광장처럼 한 곳이 다른 곳을 통째로 품은 경우가 대상이다(겹침 목록은 place-overlaps.ts).
@@ -661,8 +680,10 @@ function explain(
     A: raw.A === null ? null : "참여자 연령대의 소비 비중이 높은 곳이에요.",
     P: matched.length > 0 ? `고른 목적(${matched.join("·")})에 잘 맞는 곳이에요.` : "취향과 오늘의 기분에 잘 맞아요.",
     D: maxMinutes === null ? null : headcount > 1 ? `가장 오래 걸리는 사람도 약 ${maxMinutes}분이에요.` : `이동은 약 ${maxMinutes}분이에요.`,
-    W: isOutdoor(place) ? "야외 장소인데 날씨가 괜찮아요." : "실내 중심이라 날씨 영향이 적어요.",
-    B: raw.B === null ? null : `1인 평균 결제가 예산(${BUDGET_CAP[budgetBand].toLocaleString("ko-KR")}원 이하) 안에 있어요.`,
+    // 기온 자료가 없으면 날씨가 괜찮다고 말하지 않는다.
+    W: !isOutdoor(place) ? "실내 중심이라 날씨 영향이 적어요." : place.temp === null ? null : "야외 장소인데 날씨가 괜찮아요.",
+    // 상한을 조금 넘어도 예산 점수는 높을 수 있다. "안에 있어요"는 실제로 넘지 않을 때(점수 1)만 말한다.
+    B: raw.B === 1 ? `결제 1건당 평균 금액이 예산(${BUDGET_CAP[budgetBand].toLocaleString("ko-KR")}원 이하) 안에 있어요.` : null,
   };
   // 점수가 높은(0.6 이상) 항목만, 기여가 큰(가중치 × 점수) 순으로 최대 3개
   return used

@@ -6,8 +6,8 @@ import { dowOf, estimateFromDays } from "./congestion-profile.ts";
 import { travelTime } from "./kakao-routes.ts";
 import {
   ageBandOf,
-  scorePlaces,
   shortlist,
+  scoreCheckedFirst,
   eventKindOf,
   eventKindsFor,
   type EventKind,
@@ -21,6 +21,7 @@ import {
 } from "./recommend.ts";
 import { todayKst } from "./outings.ts";
 import { isOverlapping } from "./place-overlaps.ts";
+import { afterRun } from "./recommend-state.ts";
 import { forecastWeather } from "./forecast.ts";
 import { kmaWeather, type KmaWeather } from "./kma.ts";
 import { hourWindow, windowLabel, type HourWindow } from "./time-window.ts";
@@ -39,7 +40,8 @@ export function groupTypeOf(type: string): GroupType {
   return type === "couple" ? "date" : type === "family" || type === "solo" ? type : "friends";
 }
 
-export type RunResult = { ok: true; recommendationId: string } | { ok: false; reason: "config" | "state" | "failed" };
+/** empty: 다시 골랐더니 맞는 곳이 없어 이전 추천을 그대로 둔 경우. */
+export type RunResult = { ok: true; recommendationId: string } | { ok: false; reason: "config" | "state" | "failed" | "empty" };
 
 const startKey = (lat: number, lng: number) => `${lat.toFixed(3)},${lng.toFixed(3)}`;
 
@@ -60,8 +62,9 @@ async function pool<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]>
 
 /**
  * 요청의 추천을 계산해 저장한다.
- * - 처음: status 가 collecting 이고 모두 입력했을 때만. 'recommended' 로 먼저 바꿔 두 번 실행을 막고, 실패하면 되돌린다.
+ * - 처음: status 가 collecting 이고 모두 입력했을 때만. 'recommended' 로 먼저 바꿔 두 번 실행을 막는다.
  * - force: 이미 추천된 요청을 다시 계산해 새 추천을 추가한다(최신 것이 쓰인다).
+ * - 맞는 곳이 없거나 실패했을 때의 상태는 afterRun(recommend-state.ts)이 정한다.
  */
 export async function runRecommendation(requestId: string, opts: { force?: boolean } = {}): Promise<RunResult> {
   const db = createAdminClient();
@@ -103,18 +106,41 @@ export async function runRecommendation(requestId: string, opts: { force?: boole
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const exclude = opts.force ? await previouslyRecommended(db, requestId) : new Set<number>();
-      const id = await compute(db, request, participants.map((p) => p.user_id), exclude);
-      return { ok: true, recommendationId: id };
+      const saved = await compute(db, request, participants.map((p) => p.user_id), exclude);
+      if (!saved) return { ok: false, reason: "empty" };
+      if (saved.step === "reopen") await reopen(db, requestId);
+      return { ok: true, recommendationId: saved.id };
     } catch (e) {
       lastError = e instanceof Error ? e.message : "error";
       console.error(`runRecommendation failed (시도 ${attempt}/${MAX_ATTEMPTS}):`, lastError);
     }
   }
-  if (claimed) await db.from("outing_requests").update({ status: "collecting" }).eq("id", requestId);
+  // 다시 추천(force)이 실패한 경우도, 보여 줄 추천이 없으면 '입력 중'으로 되돌려 멈춰 있지 않게 한다.
+  const had = await latestHasPlaces(db, requestId);
+  if (had === null ? claimed : afterRun("failed", had) === "reopen") await reopen(db, requestId);
   return { ok: false, reason: "failed" };
 }
 
 type Db = NonNullable<ReturnType<typeof createAdminClient>>;
+
+/** 가장 최근 추천에 장소가 있는지. 읽지 못하면 null. */
+async function latestHasPlaces(db: Db, requestId: string): Promise<boolean | null> {
+  const { data, error } = await db
+    .from("recommendations")
+    .select("result")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error || !data) return null;
+  const places = (data[0]?.result as { places?: unknown[] } | undefined)?.places;
+  return Array.isArray(places) && places.length > 0;
+}
+
+/** '추천 완료'를 '입력 중'으로 되돌린다. 확정된 일정은 건드리지 않는다. */
+async function reopen(db: Db, requestId: string): Promise<void> {
+  const { error } = await db.from("outing_requests").update({ status: "collecting" }).eq("id", requestId).eq("status", "recommended");
+  if (error) console.error("추천 상태를 되돌리지 못했어요:", error.code);
+}
 
 /** 이 요청에서 지금까지 추천한 장소들. 다시 추천할 때 같은 곳이 또 나오지 않게 뺀다. */
 async function previouslyRecommended(db: Db, requestId: string): Promise<Set<number>> {
@@ -222,8 +248,12 @@ export function resultNotes(
   endHour: number | null,
   w: HourWindow,
   weather: WeatherSource,
+  /** 이동시간 조회가 일부 실패해 이동 항목을 못 썼다. */
+  travelMissing = false,
 ): string[] {
   const notes: string[] = [];
+  // 누구의 조건인지 드러나지 않게 쓴다(그룹원과 공유 링크에서 모두 보인다).
+  if (travelMissing) notes.push("일부 장소의 이동시간을 확인하지 못해 이번 점수에는 이동을 넣지 않았어요. 생각보다 먼 곳이 있을 수 있어요.");
   if (!used.includes("C")) notes.push("혼잡도는 아직 데이터를 쌓는 중이라 이번 점수에는 반영하지 못했어요.");
   else if (w.basis === "default") notes.push("만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요.");
   else if (w.basis !== "range") notes.push(`만나는 시간이 일부만 정해져 ${w.hours[0]}~${w.hours[w.hours.length - 1] + 1}시 평소 혼잡도로 계산했어요.`);
@@ -274,7 +304,7 @@ async function compute(
   },
   userIds: string[],
   exclude: Set<number>,
-): Promise<string> {
+): Promise<{ id: string; step: "keep" | "reopen" } | null> {
   const [{ data: group }, { data: inputs }, { data: profiles }, { data: members }, { data: places }, { data: snaps }, commerce] =
     await Promise.all([
       db.from("groups").select("type").eq("id", request.group_id).single(),
@@ -419,8 +449,8 @@ async function compute(
       travel[place.id] = {};
       for (const p of people) travel[place.id][p.id] = byStart.get(startOfPerson.get(p.id)!)?.get(place.id) ?? null;
     }
-    // 2차: 후보에 실제 이동 항목까지 넣어 최종 순위를 낸다.
-    return scorePlaces({ ...base, places: picked, travel });
+    // 2차: 후보에 실제 이동 항목까지 넣어 최종 순위를 낸다. 조회에 실패한 곳은 '적게' 조건을 확인한 곳보다 뒤로 미룬다.
+    return scoreCheckedFirst({ ...base, places: picked, travel });
   };
 
   // 다시 추천이면 이전에 추천한 곳은 빼고 고른다. 빼고 나서 3곳이 안 되면 제외 없이 다시 고른다.
@@ -441,6 +471,10 @@ async function compute(
           top.map((t) => ({ place_id: t.place_id, area_cd: coords.get(t.place_id)?.area_cd ?? null })),
           eventKinds,
         );
+
+  // 맞는 곳이 없는데 보여 주던 추천이 있으면 저장하지 않는다(그 추천과 투표를 지킨다).
+  const step = afterRun(top.length > 0 ? "places" : "empty", top.length > 0 ? false : (await latestHasPlaces(db, request.id)) !== false);
+  if (step === "discard") return null;
 
   // recommendations 는 그룹원 모두가 읽는다. 사람별 이동시간·출발지는 넣지 않고, 가장 오래 걸리는 사람의 시간만 남긴다.
   const { data: saved, error } = await db
@@ -463,12 +497,12 @@ async function compute(
           used: result.used,
           excluded: result.excluded,
           travel_used: result.used.includes("D"),
-          notes: resultNotes(result.used, request.start_hour, request.end_hour, window, weather),
+          notes: resultNotes(result.used, request.start_hour, request.end_hour, window, weather, top.length > 0 && !result.used.includes("D")),
         },
       },
     })
     .select("id")
     .single();
   if (error || !saved) throw new Error(`추천을 저장하지 못했어요: ${error?.code ?? "no row"}`);
-  return saved.id as string;
+  return { id: saved.id as string, step: step === "reopen" ? "reopen" : "keep" };
 }
