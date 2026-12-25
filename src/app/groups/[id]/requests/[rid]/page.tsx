@@ -6,6 +6,7 @@ import { budgetLabel, isUuid, moodLabel, purposesLabel, todayKst } from "@/lib/o
 import { deadlineLimit, deadlinePassed, everyoneReacted, KIND_LABELS, likesNeeded, MAX_CARDS_PER_ITEM, MAX_ITEMS, untilStartLabel, type ItemKind, type Reaction } from "@/lib/itinerary";
 import { LateReveal } from "@/components/late-reveal";
 import { PendingButton } from "@/components/pending-button";
+import { SHARE_ENABLED } from "@/lib/site";
 import { RecommendationCards, type RecommendationResult } from "@/components/recommendation-cards";
 import { currentUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -402,9 +403,11 @@ async function RequestDetail({
         <details className="w-full text-left">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">추천 장소 다시 보기</summary>
           <div className="mt-2">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <ShareButton recommendationId={rec.id} />
-          </div>
+          {SHARE_ENABLED && (
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <ShareButton recommendationId={rec.id} />
+            </div>
+          )}
           <RecommendationCards
             headcount={rows.length}
             result={rec.result as RecommendationResult}
@@ -420,7 +423,7 @@ async function RequestDetail({
         <section className="w-full text-left">
           <div className="mb-2 flex items-start justify-between gap-2">
             <h2 className="text-base font-semibold">추천 장소</h2>
-            {hasPlaces && <ShareButton recommendationId={rec.id} />}
+            {SHARE_ENABLED && hasPlaces && <ShareButton recommendationId={rec.id} />}
           </div>
           {!hasPlaces && collecting && iAmParticipant && (
             <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">위의 ‘내 조건’에서 출발 지역이나 이동 조건을 바꾸면 다시 추천해요.</p>
