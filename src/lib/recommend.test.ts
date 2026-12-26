@@ -318,6 +318,10 @@ test("shortlist: 비선호로 빠진 곳은 가까워도 넣지 않고, 모두 '
   assert.deepEqual(shortlist(any, 2, 1).map((p) => p.id).sort(), [1, 2]);
   const little = base(places, [person({ id: "a", tolerance: "little" })], { travel: { 1: { a: 60 }, 2: { a: 15 }, 3: { a: 5 } } });
   assert.ok(!shortlist(little, 2, 2).some((p) => p.id === 1));
+  // 가장 가까워도 비선호가 뚜렷한 곳은 가까운 자리로 되살아나지 않는다.
+  const park = place({ id: 4, category: "공원", tags: ["공원"] });
+  const disliked = base([...places, park], [person({ id: "a", dislikes: ["공원·산책"] })], { travel: { ...travel, 4: { a: 1 } } });
+  assert.ok(!shortlist(disliked, 3, 2).some((p) => p.id === 4));
 });
 
 test("후보가 없으면 빈 결과", () => {
