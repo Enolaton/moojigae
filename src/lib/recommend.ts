@@ -701,13 +701,15 @@ function explain(
   const matched = purposes
     .filter((p) => PURPOSE_INTERESTS[p] && !SLOT_PURPOSES.includes(p) && purposeFit(p, place) >= COVER_FIT)
     .map((p) => PURPOSE_LABEL[p]);
+  // 서울시 혼잡 단계 중 받침 없이 끝나는 것은 '여유'뿐이다.
+  const copula = place.congest_lvl === "여유" ? "예요" : "이에요";
   const lines: Record<PartKey, string | null> = {
     C:
       raw.C === null
         ? null
         : place.congest_days
-          ? `${congestNote ?? "평소"} 혼잡도는 ‘${place.congest_lvl}’이에요 (같은 요일 ${place.congest_days}일 관측).`
-          : `현재 혼잡도는 ‘${place.congest_lvl}’이에요.`,
+          ? `${congestNote ?? "평소"} 혼잡도는 ‘${place.congest_lvl}’${copula} (같은 요일 ${place.congest_days}일 관측).`
+          : `현재 혼잡도는 ‘${place.congest_lvl}’${copula}.`,
     A: raw.A === null ? null : "참여자 연령대의 소비 비중이 높은 곳이에요.",
     P: matched.length > 0 ? `고른 목적(${matched.join("·")})에 잘 맞는 곳이에요.` : "취향과 오늘의 기분에 잘 맞아요.",
     D: maxMinutes === null ? null : headcount > 1 ? `가장 오래 걸리는 사람도 약 ${maxMinutes}분이에요.` : `이동은 약 ${maxMinutes}분이에요.`,
