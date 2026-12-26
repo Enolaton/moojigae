@@ -417,7 +417,7 @@ const sumOf = (w: Weights) => (Object.values(w) as number[]).reduce((a, b) => a 
 /**
  * 그룹 유형별 기본 가중치에, 이번에 선택된 조건에 따라 항목별 배수를 곱하고 합이 1 이 되게 다시 맞춘다.
  * 조건이 모두 평범하면 기본값 그대로다. 이유 문장은 개인을 가리키지 않는다(결과는 그룹원 모두와 공유 링크로 보인다).
- *   이동 D   이동 허용도가 '적게'인 사람이 있으면 ×2
+ *   이동 D   이동 허용도가 '적게'나 '보통'인 사람이 있으면 ×2 ('보통'은 거의 모든 일정이라 화면 안내는 하지 않는다)
  *   예산 B   예산대 2 이하(4만원 이하)면 ×2, 5 이상(8~12만원 이상)이면 ×0.5
  *   취향 P   아무도 취향을 고르지 않았으면 ×0.5, 한 명당 평균 4개 이상 골랐으면 ×2
  *   혼잡 C   '한적하게'를 고른 사람이 있으면 ×2, 모두 '활기차게'면 ×0.5
@@ -431,9 +431,12 @@ export function adjustWeights(input: Pick<EngineInput, "groupType" | "budgetBand
   adjustments: WeightAdjustment[];
 } {
   const { groupType, budgetBand, people } = input;
-  const factor: Partial<Record<PartKey, { f: number; reason: string }>> = {};
+  // reason 이 null 인 조정은 비중만 바꾸고 화면 안내에는 넣지 않는다.
+  const factor: Partial<Record<PartKey, { f: number; reason: string | null }>> = {};
 
+  // 허용 시간을 넘긴 곳끼리는 이동 점수 차이가 작아, 기본 비중으로는 가까운 곳이 취향·연령 점수에 밀렸다(2026-12-26 인근 지역 출발 시험).
   if (people.some((p) => p.tolerance === "little")) factor.D = { f: 2, reason: "이동을 적게 하고 싶은 조건이 있어 이동 비중을 높였어요." };
+  else if (people.some((p) => p.tolerance === "normal")) factor.D = { f: 2, reason: null };
 
   if (budgetBand <= BUDGET_TIGHT_BAND) factor.B = { f: 2, reason: "예산 한도가 낮아 예산 비중을 높였어요." };
   else if (budgetBand >= BUDGET_LOOSE_BAND) factor.B = { f: 0.5, reason: "예산이 넉넉해 예산 비중을 낮췄어요." };
@@ -452,7 +455,10 @@ export function adjustWeights(input: Pick<EngineInput, "groupType" | "budgetBand
   const weights = { ...scaled };
   for (const k of Object.keys(weights) as PartKey[]) weights[k] = Math.round((scaled[k] / total) * 1000) / 1000;
 
-  const adjustments = (Object.keys(factor) as PartKey[]).map((part) => ({ part, factor: factor[part]!.f, reason: factor[part]!.reason }));
+  const adjustments = (Object.keys(factor) as PartKey[]).flatMap((part) => {
+    const { f, reason } = factor[part]!;
+    return reason === null ? [] : [{ part, factor: f, reason }];
+  });
   return { weights, adjustments };
 }
 
@@ -647,10 +653,35 @@ export function spreadTop<T extends { place_id: number }>(
   return picked.sort((a, b) => ranked.indexOf(a) - ranked.indexOf(b));
 }
 
-export function shortlist(input: EngineInput, k: number): PlaceInfo[] {
+/**
+ * 실제 이동시간을 조회할 후보 k곳. 점수 상위로 고르되, nearSlots 만큼은 남겨 가까운 곳(어림 시간의 합이 짧은 순)으로 채운다.
+ * 점수만으로 고르면 서울 외곽·인근에서 출발할 때 가까운 곳이 조회 대상에서 빠진다.
+ * 가까운 곳도 점수 계산을 통과한 곳(날씨·비선호·'적게' 제외 뒤)에서만 고른다. '상관없음'인 사람의 시간은 보지 않는다.
+ */
+export function shortlist(input: EngineInput, k: number, nearSlots = 0): PlaceInfo[] {
   const { ranked } = scorePlaces(input);
   const byId = new Map(input.places.map((p) => [p.id, p]));
-  return ranked.slice(0, k).map((r) => byId.get(r.place_id)!);
+  const order = ranked.map((r) => r.place_id);
+  const carers = input.people.filter((p) => p.tolerance !== "any");
+  const total = (id: number): number | null => {
+    let sum = 0;
+    for (const p of carers) {
+      const minutes = input.travel?.[id]?.[p.id];
+      if (typeof minutes !== "number") return null;
+      sum += minutes;
+    }
+    return sum;
+  };
+  const nearest =
+    nearSlots > 0 && carers.length > 0
+      ? order.flatMap((id) => { const t = total(id); return t === null ? [] : [{ id, t }]; }).sort((a, b) => a.t - b.t)
+      : [];
+  const picked = new Set(order.slice(0, nearest.length > 0 ? Math.max(0, k - nearSlots) : k));
+  for (const id of [...nearest.map((n) => n.id), ...order]) {
+    if (picked.size >= k) break;
+    picked.add(id);
+  }
+  return [...picked].map((id) => byId.get(id)!);
 }
 
 // ---------------------------------------------------------------- 추천 근거

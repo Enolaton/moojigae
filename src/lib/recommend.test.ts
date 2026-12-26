@@ -301,6 +301,29 @@ test("shortlist: 이동을 뺀 점수 상위 k곳만 고른다", () => {
   assert.ok(!picked.some((p) => p.id === 4));
 });
 
+test("shortlist: 가까운 자리를 두면 점수에서 밀리는 가까운 곳도 후보에 들어온다(중복 없이 k곳)", () => {
+  const places = [1, 2, 3, 4, 5].map((id) => place({ id, congest_lvl: id >= 4 ? "붐빔" : "여유" }));
+  const travel = Object.fromEntries([60, 60, 60, 10, 20].map((m, i) => [i + 1, { a: m }]));
+  const input = base(places, [person({ id: "a" })], { travel });
+  const ids = (k: number, near: number) => shortlist(input, k, near).map((p) => p.id).sort();
+  assert.deepEqual(ids(3, 2), [1, 4, 5].sort());
+  // 가까운 곳이 점수 상위와 겹쳐도 k곳을 채운다.
+  assert.equal(new Set(ids(4, 4)).size, 4);
+});
+
+test("shortlist: 비선호로 빠진 곳은 가까워도 넣지 않고, 모두 '상관없음'이면 점수순 그대로다", () => {
+  const places = [1, 2, 3].map((id) => place({ id, congest_lvl: id === 3 ? "붐빔" : "여유" }));
+  const travel = { 1: { a: 60 }, 2: { a: 60 }, 3: { a: 5 } };
+  const any = base(places, [person({ id: "a", tolerance: "any" })], { travel });
+  assert.deepEqual(shortlist(any, 2, 1).map((p) => p.id).sort(), [1, 2]);
+  const little = base(places, [person({ id: "a", tolerance: "little" })], { travel: { 1: { a: 60 }, 2: { a: 15 }, 3: { a: 5 } } });
+  assert.ok(!shortlist(little, 2, 2).some((p) => p.id === 1));
+  // 가장 가까워도 비선호가 뚜렷한 곳은 가까운 자리로 되살아나지 않는다.
+  const park = place({ id: 4, category: "공원", tags: ["공원"] });
+  const disliked = base([...places, park], [person({ id: "a", dislikes: ["공원·산책"] })], { travel: { ...travel, 4: { a: 1 } } });
+  assert.ok(!shortlist(disliked, 3, 2).some((p) => p.id === 4));
+});
+
 test("후보가 없으면 빈 결과", () => {
   const r = scorePlaces(base([], [person({ id: "a" })]));
   assert.deepEqual(r.ranked, []);
@@ -318,10 +341,18 @@ function adjInput(over: Partial<Pick<EngineInput, "groupType" | "budgetBand">> &
   return { groupType: over.groupType ?? "friends", budgetBand: over.budgetBand ?? 3, purposes: [] as string[], people: ppl };
 }
 
-test("평범한 조건이면 기본 가중치 그대로이고 조정 내역이 없다", () => {
+/** 이동 '보통'만 있을 때의 가중치: D 를 2배 한 뒤 합이 1 이 되게 맞춘 값 */
+const withDoubleD = (() => {
+  const w = { ...WEIGHTS.friends, D: WEIGHTS.friends.D * 2 };
+  const total = sum(w);
+  for (const k of Object.keys(w) as (keyof typeof w)[]) w[k] = Math.round((w[k] / total) * 1000) / 1000;
+  return w;
+})();
+
+test("평범한 조건(이동 '보통')이면 이동 비중만 2배이고 화면에 알릴 조정 내역은 없다", () => {
   const r = adjustWeights(adjInput());
   assert.deepEqual(r.adjustments, []);
-  assert.deepEqual(r.weights, WEIGHTS.friends);
+  assert.deepEqual(r.weights, withDoubleD);
 });
 
 test("이동을 적게 하고 싶은 사람이 있으면 이동 비중이 오르고 합은 1 이다", () => {
@@ -330,6 +361,8 @@ test("이동을 적게 하고 싶은 사람이 있으면 이동 비중이 오르
   assert.ok(r.weights.D > WEIGHTS.friends.D);
   assert.ok(Math.abs(sum(r.weights) - 1) < 0.01);
   assert.equal(r.adjustments.find((a) => a.part === "D")?.factor, 2);
+  // '적게'와 '보통'이 섞여도 2배가 겹쳐 4배가 되지 않는다.
+  assert.deepEqual(r.weights, withDoubleD);
 });
 
 test("모두 이동이 상관없어도 이동 비중은 바꾸지 않는다(점수가 모두 같아 의미가 없다)", () => {
@@ -360,7 +393,7 @@ test("날씨·연령대 비중은 조건이 어떻든 비율이 바뀌지 않고
   const people = adjInput().people.map((p, i) => ({ ...p, age_band: i === 0 ? "10" : "50" }));
   const r = adjustWeights(adjInput({ people }));
   assert.deepEqual(r.adjustments, []);
-  assert.deepEqual(r.weights, WEIGHTS.friends);
+  assert.deepEqual(r.weights, withDoubleD);
 });
 
 test("점수에 쓰지 않은 항목은 비중을 조정했다고 알리지 않는다(혼잡도 관측이 없을 때 한적하게를 골라도)", () => {
