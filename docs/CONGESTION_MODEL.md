@@ -79,7 +79,7 @@ congestion_hourly                  -- 이름은 구현 때 확정
 |---|---|
 | 점수 | `placeCongestion`이 `congest_avg`(추정 평균 단계)를 우선 사용. 근거가 없으면 null → 항목 제외 또는 중립 |
 | `recommend-run.ts` | `congest_fcst`·예측 분기 삭제. RPC `congestion_days(시 배열, 요일)`로 장소별 (같은 요일 날별 값, prior)를 읽어 `estimateFromDays`로 추정. 요일은 일정 날짜 기준 |
-| `recommend.ts` | `forecastCongestion`·`congest_basis` 삭제. C 설명 "토요일 14시~18시 혼잡도는 ‘여유’이에요 (같은 요일 4일 관측)." |
+| `recommend.ts` | `forecastCongestion`·`congest_basis` 삭제. C 설명 "토요일 14시~18시 혼잡도는 ‘여유’예요 (같은 요일 4일 관측)." |
 | 입력 | 새 일정 폼에 시작·종료 선택(오늘이면 지금 이후만), `start_hour`/`end_hour` 저장 |
 | 날씨 | 오늘 일정에만 현재 날씨를 쓴다. 다른 날짜는 점수 항목과 '야외 제외' 규칙을 모두 뺀다(`useWeather: false`). 24시간 안의 일정은 서울시 시간별 예보(`fcst24`)를 쓴다(2026-12-24, `forecast.ts`). 그보다 먼 날짜의 예보 연동은 4단계 |
 | DB | `...400`: 시각 컬럼·`create_outing_request` 시그니처, `...500`: `congestion_days`(service role 전용) |
