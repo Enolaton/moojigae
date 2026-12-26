@@ -456,10 +456,10 @@ test("혼잡도 설명: 누적 추정이면 기준 문구와 관측 일수를, �
   const est = place({ id: 1, congest_lvl: "여유", congest_avg: 0, congest_days: 4 });
   const r = scorePlaces({ ...base([est], [person({ id: "a" })]), congestNote: "토요일 14~18시" });
   const line = r.ranked[0].reasons.find((x) => x.includes("혼잡도"));
-  assert.equal(line, "토요일 14~18시 혼잡도는 ‘여유’이에요 (같은 요일 4일 관측).");
+  assert.equal(line, "토요일 14~18시 혼잡도는 ‘여유’예요 (같은 요일 4일 관측).");
   const now = place({ id: 1, congest_lvl: "여유" });
   const r2 = scorePlaces(base([now], [person({ id: "a" })]));
-  assert.equal(r2.ranked[0].reasons.find((x) => x.includes("혼잡도")), "현재 혼잡도는 ‘여유’이에요.");
+  assert.equal(r2.ranked[0].reasons.find((x) => x.includes("혼잡도")), "현재 혼잡도는 ‘여유’예요.");
 });
 
 test("날씨를 쓰지 않으면(오늘이 아닌 날짜) 비 오는 날 야외 장소도 제외하지 않고 날씨 항목을 뺀다", () => {
@@ -561,4 +561,9 @@ test("이동: 조회가 모두 실패하면 결과를 비우지 않고 이동 �
   const r = scoreCheckedFirst({ ...base([place({ id: 1 }), place({ id: 2 })], people), travel });
   assert.equal(r.ranked.length, 2);
   assert.ok(!r.used.includes("D"));
+});
+
+test("혼잡도 문장은 받침이 있는 단계에는 '이에요'를 쓴다", () => {
+  const r = scorePlaces(base([place({ id: 1, congest_lvl: "보통" })], [person({ id: "a" })]));
+  assert.equal(r.ranked[0].reasons.find((x) => x.includes("혼잡도")), "현재 혼잡도는 ‘보통’이에요.");
 });
