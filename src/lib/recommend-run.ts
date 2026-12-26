@@ -30,6 +30,8 @@ import { createAdminClient } from "./supabase/admin.ts";
 
 /** 이동시간을 조회할 후보 수. 조회 수 = 후보 수 × 서로 다른 출발지 수라 카카오 일일 한도를 아끼려 작게 둔다. */
 export const SHORTLIST_SIZE = 8;
+/** 그중 가까운 곳으로 채우는 자리 */
+export const NEAR_SLOTS = 3;
 export const TOP_N = 3;
 const CONCURRENCY = 4;
 /** 추천 계산을 시도하는 최대 횟수(일시적인 실패를 한 번 더 받아 준다). */
@@ -432,7 +434,7 @@ async function compute(
     // 1차: 직선거리로 어림한 이동시간을 넣고 점수 상위 후보만 골라 실제 이동시간을 조회한다(출발지가 같은 사람은 한 번만).
     // 어림값 없이 고르면 이동 조건에 걸려 최종 후보가 3곳보다 적게 남는 일이 잦다.
     const estimate = estimateMatrix(candidates, people, startCoords, coords);
-    const picked = shortlist({ ...base, places: candidates, travel: estimate }, SHORTLIST_SIZE);
+    const picked = shortlist({ ...base, places: candidates, travel: estimate }, SHORTLIST_SIZE, NEAR_SLOTS);
     const pairs = [...starts.entries()].flatMap(([key, from]) => picked.map((place) => ({ key, from, place })));
     const minutes = await pool(pairs, async ({ from, place }) => {
       const c = coords.get(place.id)!;
