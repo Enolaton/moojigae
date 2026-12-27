@@ -112,81 +112,90 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 진행 흐름 시각 예시 (누를 수 없는 정적 일러스트) */}
-        <aside className={styles.flowSheet} aria-label="이용 흐름 예시">
-          <div className={styles.sheetHead}>
-            <h2 className={styles.sheetTitle}>진행 흐름</h2>
-            <span className={styles.exampleBadge}>예시 화면</span>
-          </div>
+        {/* 진행 흐름 시각 예시 (시안 E: 상자 없는 세로 흐름, 누를 수 없는 정적 셸) */}
+        <aside className={styles.flowEditorial} aria-label="성수동 모임 진행 예시">
+          <p className={styles.editorialCaption}>성수동으로 정해진 모임 예시</p>
 
-          <div className={`${styles.flowStage} ${styles.stage1}`}>
-            <div className={styles.stageHeader}>
-              <span className={styles.stageNum}>01</span>
-              <h3 className={styles.stageName}>어디 갈래 · 서울 장소 3곳 투표</h3>
-            </div>
-            <ul className={styles.voteList}>
-              <li className={`${styles.voteRow} ${styles.voteRowSelected}`}>
-                <span className={styles.votePlace}>
-                  <span className={styles.votePlaceName}>성수동 (예시)</span>
-                  <span className={styles.votePlaceNote}>투표로 첫 장소 확정</span>
-                </span>
-                <span className={styles.voteCount}>2표 · 확정</span>
-              </li>
-              <li className={styles.voteRow}>
-                <span className={styles.votePlace}>
-                  <span className={styles.votePlaceName}>연남동 (예시)</span>
-                  <span className={styles.votePlaceNote}>추천 후보</span>
-                </span>
-                <span className={styles.voteCount}>1표</span>
-              </li>
-              <li className={styles.voteRow}>
-                <span className={styles.votePlace}>
-                  <span className={styles.votePlaceName}>을지로 (예시)</span>
-                  <span className={styles.votePlaceNote}>추천 후보</span>
-                </span>
-                <span className={styles.voteCount}>0표</span>
-              </li>
-            </ul>
-          </div>
+          <ol className={styles.spineList}>
+            <li className={`${styles.spineItem} ${styles.spinePrimary}`}>
+              <h2 className={styles.beatTitle}>먼저 만날 동네를 투표해요</h2>
+              <ul className={styles.pollBars}>
+                <li className={`${styles.pollRow} ${styles.pollWinner}`}>
+                  <div className={styles.pollMeta}>
+                    <span className={styles.pollName}>성수동</span>
+                    <span className={styles.pollStat}>
+                      <span>2표</span>
+                      <span className={styles.pollConfirm}>확정</span>
+                    </span>
+                  </div>
+                  <div className={styles.barTrack} aria-hidden="true">
+                    <div className={styles.barFill} style={{ width: "67%" }} />
+                  </div>
+                </li>
+                <li className={styles.pollRow}>
+                  <div className={styles.pollMeta}>
+                    <span className={styles.pollName}>연남동</span>
+                    <span className={styles.pollStat}>1표</span>
+                  </div>
+                  <div className={styles.barTrack} aria-hidden="true">
+                    <div className={styles.barFill} style={{ width: "33%" }} />
+                  </div>
+                </li>
+                <li className={styles.pollRow}>
+                  <div className={styles.pollMeta}>
+                    <span className={styles.pollName}>을지로</span>
+                    <span className={styles.pollStat}>0표</span>
+                  </div>
+                  <div className={styles.barTrack} aria-hidden="true">
+                    <div className={styles.barFill} style={{ width: "0%" }} />
+                  </div>
+                </li>
+              </ul>
+            </li>
 
-          <div className={`${styles.flowStage} ${styles.stage2}`}>
-            <div className={styles.stageHeader}>
-              <span className={styles.stageNum}>02</span>
-              <h3 className={styles.stageName}>뭐 할래 · 항목 하나씩 카드 반응</h3>
-            </div>
-            <div className={styles.cardSpecimen}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardMetaGroup}>
+            <li className={styles.spineItem}>
+              <h2 className={styles.beatTitle}>주변 후보를 카드마다 골라요</h2>
+              <div className={styles.candidateLine}>
+                <span className={koreanChip}>한식</span>
+                <span className={styles.candidateName}>골목 국밥집</span>
+                <span className={styles.candidateArea}>성수동 주변</span>
+              </div>
+              <ul className={styles.tallyLine} aria-label="카드 반응 집계">
+                <li className={`${styles.tallyItem} ${styles.tallyLike}`}>
+                  <span className={styles.likeDot} aria-hidden="true" />
+                  좋아요 2
+                </li>
+                <li className={styles.tallyItem}>보류 1</li>
+                <li className={styles.tallyItem}>싫어요 0</li>
+              </ul>
+              <p className={styles.tallyNote}>절반 이상 좋아요를 받아 일정에 담겼어요.</p>
+            </li>
+
+            <li className={styles.spineItem}>
+              <h2 className={styles.beatTitle}>하나씩 이어 오늘 코스를 쌓아요</h2>
+              <ol className={styles.courseSteps}>
+                <li className={styles.courseStep}>
+                  <span className={styles.courseStepName}>성수동</span>
+                  <span className={styles.courseStepState}>만날 동네</span>
+                </li>
+                <li className={styles.courseStep}>
                   <span className={koreanChip}>한식</span>
-                  <span className={styles.cardSub}>성수동 주변 식당 후보</span>
-                </div>
-                <span className={styles.exampleBadge}>예시</span>
-              </div>
-              <p className={styles.cardName}>성수 국밥집 (예시)</p>
-              <div className={styles.reactionRow} aria-hidden="true">
-                <span className={`${styles.reactionPill} react-like`}>좋아요</span>
-                <span className={`${styles.reactionPill} ${styles.reactionNeutral}`}>보류</span>
-                <span className={`${styles.reactionPill} ${styles.reactionNeutral}`}>싫어요</span>
-              </div>
-            </div>
-
-            <div className={styles.courseTrail} aria-label="쌓인 코스 예시">
-              <span>코스 예시</span>
-              <span className={styles.trailStep}>성수동</span>
-              <span className={styles.trailSep} aria-hidden="true">/</span>
-              <span className={styles.trailStep}>
-                <span className={koreanChip}>한식</span> 국밥
-              </span>
-              <span className={styles.trailSep} aria-hidden="true">/</span>
-              <span className={styles.trailStep}>
-                <span className={cafeChip}>카페</span>
-              </span>
-              <span className={styles.trailSep} aria-hidden="true">/</span>
-              <span className={styles.trailStep}>
-                <span className={parkChip}>공원</span>
-              </span>
-            </div>
-          </div>
+                  <span className={styles.courseStepName}>골목 국밥집</span>
+                  <span className={`${styles.courseStepState} ${styles.courseStepDone}`}>확정</span>
+                </li>
+                <li className={styles.courseStep}>
+                  <span className={cafeChip}>카페</span>
+                  <span className={styles.courseStepName}>동네 로스터리</span>
+                  <span className={`${styles.courseStepState} ${styles.courseStepDone}`}>확정</span>
+                </li>
+                <li className={styles.courseStep}>
+                  <span className={parkChip}>공원</span>
+                  <span className={styles.courseStepName}>근처 숲공원</span>
+                  <span className={styles.courseStepState}>고르는 중</span>
+                </li>
+              </ol>
+            </li>
+          </ol>
         </aside>
       </main>
     </div>

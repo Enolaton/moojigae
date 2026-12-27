@@ -29,14 +29,8 @@
   --home-hue-6: #6349d4;
   --home-hue-7: #c73c76;
 
-  --home-stage-1-bg: #eef4fd;
-  --home-stage-1-border: #c5daf8;
-  --home-stage-1-accent: #1a4ea0; /* >= 7.1:1 on #eef4fd */
-  --home-stage-1-selected: #2368c9;
-
-  --home-stage-2-bg: #ecf9f4;
-  --home-stage-2-border: #b4e4d2;
-  --home-stage-2-accent: #0b6653; /* >= 6.3:1 on #ecf9f4 */
+  --home-like-text: #085041; /* >= 9.4:1 on #ffffff */
+  --home-like-dot: #138a72;
 
   flex: 1 0 auto;
   display: flex;
@@ -64,14 +58,8 @@
     --home-primary-press: #758bf8;
     --home-on-primary: #0c0f19;
 
-    --home-stage-1-bg: #131d33;
-    --home-stage-1-border: #243961;
-    --home-stage-1-accent: #8fbaff; /* >= 7.9:1 on #131d33 */
-    --home-stage-1-selected: #6da3ff;
-
-    --home-stage-2-bg: #0f2521;
-    --home-stage-2-border: #1d4a40;
-    --home-stage-2-accent: #6ad9b5; /* >= 9.6:1 on #0f2521 */
+    --home-like-text: #7be0bc; /* >= 13.0:1 on #0a0a0a */
+    --home-like-dot: #5dcaa5;
   }
 }
 
@@ -319,230 +307,240 @@
   border-radius: 4px;
 }
 
-/* ── 오른쪽(모바일 하단): 진행 흐름 예시 시트 (비대화형 일러스트) ── */
-.flowSheet {
-  border: 1.5px solid var(--home-border-strong);
-  border-radius: 10px;
-  background-color: var(--home-surface);
-  overflow: hidden;
+/* ── 오른쪽(모바일 하단): 시안 E 상자 없는 세로 흐름 (비대화형 시각 예시) ── */
+.flowEditorial {
+  padding-top: 2px;
 }
 
-.sheetHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--home-border);
-  background-color: var(--home-card-bg);
-}
-
-.sheetTitle {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--home-fg);
-}
-
-.exampleBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--home-border-strong);
-  background-color: var(--home-surface);
-  font-size: 0.75rem;
+.editorialCaption {
+  margin: 0 0 22px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--home-fg-muted);
+  letter-spacing: -0.01em;
 }
 
-.flowStage {
-  padding: 20px;
-}
-
-.stage1 {
-  background-color: var(--home-stage-1-bg);
-}
-
-.stage2 {
-  background-color: var(--home-stage-2-bg);
-  border-top: 1px solid var(--home-stage-2-border);
-}
-
-.stageHeader {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.stageNum {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.stage1 .stageNum {
-  color: var(--home-stage-1-accent);
-}
-
-.stage2 .stageNum {
-  color: var(--home-stage-2-accent);
-}
-
-.stageName {
+.spineList {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.spineItem {
+  position: relative;
+  padding-left: 26px;
+  padding-bottom: 30px;
+}
+
+.spineItem:last-child {
+  padding-bottom: 0;
+}
+
+/* 장식용 세로 줄기 */
+.spineItem:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 15px;
+  bottom: 4px;
+  width: 1.5px;
+  background-color: var(--home-border);
+}
+
+/* 장식용 마디 점 */
+.spineItem::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--background);
+  border: 2px solid var(--home-border-strong);
+}
+
+.spinePrimary::after {
+  border-color: var(--home-primary);
+  background-color: var(--home-primary);
+}
+
+.beatTitle {
+  margin: 0 0 14px;
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--home-fg);
+  line-height: 1.4;
 }
 
-/* 1단계: 장소 3곳 투표 예시 */
-.voteList {
+/* 1. 동네 투표 — 테두리 상자 대신 얇은 비율 막대 */
+.pollBars {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.voteRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--home-stage-1-border);
-  background-color: var(--home-card-bg);
 }
 
-.voteRowSelected {
-  border-color: var(--home-stage-1-selected);
-  border-width: 1.5px;
-}
-
-.votePlace {
+.pollRow {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
-.votePlaceName {
+.pollMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pollName {
   font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--home-fg);
-}
-
-.votePlaceNote {
-  font-size: 0.8125rem;
-  color: var(--home-fg-muted);
-}
-
-.voteCount {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
   color: var(--home-fg-secondary);
-  white-space: nowrap;
 }
 
-.voteRowSelected .voteCount {
-  color: var(--home-stage-1-accent);
-}
-
-/* 2단계: 항목 카드 반응 예시 + 코스 쌓기 */
-.cardSpecimen {
-  padding: 16px;
-  border-radius: 8px;
-  border: 1px solid var(--home-stage-2-border);
-  background-color: var(--home-card-bg);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.cardMetaGroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cardName {
-  margin: 0;
-  font-size: 1rem;
+.pollWinner .pollName {
   font-weight: 700;
   color: var(--home-fg);
 }
 
-.cardSub {
-  font-size: 0.8125rem;
-  color: var(--home-fg-muted);
-}
-
-/* 좋아요는 globals.css의 .react-like 색을 그대로 재사용하고, 보류·싫어요만 중립 색을 준다. */
-.reactionRow {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.reactionPill {
+.pollStat {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border-width: 1px;
-  border-style: solid;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.875rem;
-  font-weight: 600;
-  user-select: none;
-}
-
-.reactionNeutral {
-  border-color: var(--home-border-strong);
-  background-color: var(--home-surface);
-  color: var(--home-fg-secondary);
-}
-
-.courseTrail {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--home-stage-2-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   color: var(--home-fg-muted);
+  white-space: nowrap;
 }
 
-.trailStep {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--home-stage-2-border);
-  background-color: var(--home-card-bg);
+.pollWinner .pollStat {
   color: var(--home-fg);
   font-weight: 600;
 }
 
-.trailSep {
+.pollConfirm {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--home-primary);
+}
+
+.barTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--home-surface-strong);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--home-border-strong);
+}
+
+.pollWinner .barFill {
+  background-color: var(--home-primary);
+}
+
+/* 2. 후보 반응 — 가짜 버튼 없는 텍스트 집계 */
+.candidateLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.candidateName {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--home-fg);
+}
+
+.candidateArea {
+  font-size: 0.8125rem;
   color: var(--home-fg-muted);
+}
+
+.tallyLine {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  border-top: 1px solid var(--home-border);
+  border-bottom: 1px solid var(--home-border);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--home-fg-muted);
+}
+
+.tallyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tallyLike {
+  color: var(--home-like-text);
+  font-weight: 700;
+}
+
+.likeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--home-like-dot);
+  flex-shrink: 0;
+}
+
+.tallyNote {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+}
+
+/* 3. 이어진 코스 — 슬래시·상자 없는 순서 목록 */
+.courseSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.courseStep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  color: var(--home-fg);
+}
+
+.courseStepName {
+  font-weight: 600;
+}
+
+.courseStepState {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+  white-space: nowrap;
+}
+
+.courseStepDone {
+  color: var(--home-like-text);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
