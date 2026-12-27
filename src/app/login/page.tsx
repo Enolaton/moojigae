@@ -52,7 +52,7 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-5 px-4 py-10 text-center">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center gap-5 px-4 py-10 text-center">
       <h1 className="text-3xl font-bold tracking-tight">무지개</h1>
       <p className="text-zinc-600 dark:text-zinc-300">
         로그인하고 친구·연인·가족과 함께 오늘 갈 곳을 정해 보세요.

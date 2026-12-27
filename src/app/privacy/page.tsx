@@ -22,7 +22,7 @@ function Contact() {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-10">
+    <main className="mx-auto min-h-screen w-full max-w-md px-4 py-10">
       <h1 className="text-2xl font-bold tracking-tight">개인정보처리방침</h1>
       <p className="mt-1 text-xs text-zinc-500">시행일: {PRIVACY_UPDATED}</p>
       <p className={`${p} mt-4`}>
