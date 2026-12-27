@@ -1,5 +1,5 @@
 /*
- * 메인 화면(시안 D) 전용 스타일.
+ * 메인 화면 전용 스타일 (색 토큰 시안 D + 데스크톱 960px+ 시안 B 배치).
  * 홈 화면은 2026-12-10의 "색은 분류 칩과 반응 버튼에만" 규칙의 의도적인 예외다(사용자 확정).
  * 새 색 토큰은 모두 .homeRoot 범위 안에서만 정의하며, 페이지 배경은 공통 푸터와 경계가 생기지 않도록
  * 앱의 기존 var(--background)를 그대로 사용한다.
@@ -69,6 +69,7 @@
   height: 5px;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  flex-shrink: 0;
 }
 
 .spectrumBar span:nth-child(1) { background: var(--home-hue-1); }
@@ -84,6 +85,7 @@
   width: 100%;
   background-color: var(--home-topbar-bg);
   border-bottom: 1px solid var(--home-border);
+  flex-shrink: 0;
 }
 
 .topbarInner {
@@ -94,12 +96,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-@media (min-width: 960px) {
-  .topbarInner {
-    padding: 16px 32px;
-  }
 }
 
 .brand {
@@ -128,7 +124,7 @@
   font-weight: 400;
 }
 
-/* ── 메인 그리드 (모바일 단일 열 → 데스크톱 좌우 분할) ── */
+/* ── 메인 레이아웃 (960px 미만: 기존 단일 열 세로 흐름, 960px+: 시안 B 상단 행동 + 하단 3열 가로 흐름) ── */
 .pageMain {
   flex: 1;
   width: 100%;
@@ -141,23 +137,22 @@
   align-items: start;
 }
 
-@media (min-width: 960px) {
-  .pageMain {
-    padding: 64px 32px 72px;
-    grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.3fr);
-    gap: 60px;
-  }
+/* ── 상단(모바일 상단): 핵심 메시지와 행동 영역 ── */
+.heroBand {
+  width: 100%;
 }
 
-/* ── 왼쪽(모바일 상단): 핵심 메시지와 행동 영역 ── */
-.leadCol {
+.heroInner {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.heroCopy {
   container-type: inline-size;
 }
 
-/* 320px~1280px 전 구간에서 "모여," 뒤로 정확히 두 줄이 되도록 컨테이너 너비에 맞춰 조절한다. */
+/* 320px~959px 구간에서 "모여," 뒤로 정확히 두 줄이 되도록 컨테이너 너비에 맞춰 조절한다. */
 .heroHeading {
   margin: 0;
   font-size: clamp(1.2rem, 7.15cqi, 2.0625rem);
@@ -219,6 +214,10 @@
   gap: 10px;
   width: 100%;
   max-width: 380px;
+}
+
+.actionStackSingle {
+  width: 100%;
 }
 
 .btnPrimary,
@@ -288,6 +287,7 @@
 .utilityLink {
   min-width: 44px;
   font-size: 0.9375rem;
+  font-family: inherit;
   color: var(--home-fg-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -307,9 +307,14 @@
   border-radius: 4px;
 }
 
-/* ── 오른쪽(모바일 하단): 시안 E 상자 없는 세로 흐름 (비대화형 시각 예시) ── */
-.flowEditorial {
+/* ── 비대화형 진행 흐름 시각 예시 ── */
+.exampleBand {
   padding-top: 2px;
+}
+
+.exampleBand :global(.cat) {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .editorialCaption {
@@ -320,36 +325,25 @@
   letter-spacing: -0.01em;
 }
 
-.spineList {
+.stageGrid {
   list-style: none;
   margin: 0;
   padding: 0;
   position: relative;
 }
 
-.spineItem {
+.stageCol {
   position: relative;
   padding-left: 26px;
   padding-bottom: 30px;
 }
 
-.spineItem:last-child {
+.stageCol:last-child {
   padding-bottom: 0;
 }
 
-/* 장식용 세로 줄기 */
-.spineItem:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 15px;
-  bottom: 4px;
-  width: 1.5px;
-  background-color: var(--home-border);
-}
-
 /* 장식용 마디 점 */
-.spineItem::after {
+.stageCol::after {
   content: "";
   position: absolute;
   left: 0;
@@ -359,9 +353,10 @@
   border-radius: 50%;
   background-color: var(--background);
   border: 2px solid var(--home-border-strong);
+  z-index: 1;
 }
 
-.spinePrimary::after {
+.stagePrimary::after {
   border-color: var(--home-primary);
   background-color: var(--home-primary);
 }
@@ -529,6 +524,7 @@
 
 .courseStepName {
   font-weight: 600;
+  min-width: 0;
 }
 
 .courseStepState {
@@ -541,6 +537,490 @@
 .courseStepDone {
   color: var(--home-like-text);
   font-weight: 600;
+}
+
+/* ── 960px 미만(휴대폰·태블릿): 앱 배경 위에 얇은 구분선과 여백으로 덩어리를 나누고 버튼 2열·투표 한 줄·세로 노선을 유지 ── */
+@media (max-width: 959px) {
+  .topbarInner {
+    padding: 8px 20px;
+  }
+
+  .pageMain {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .heroBand {
+    width: 100%;
+    background-color: var(--background);
+  }
+
+  .heroInner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 30px;
+    gap: 18px;
+  }
+
+  .heroHeading {
+    line-height: 1.26;
+  }
+
+  .heroSub {
+    margin-top: 12px;
+    font-size: 0.96875rem;
+    line-height: 1.6;
+    max-width: 38ch;
+  }
+
+  .actionsSlot {
+    padding-top: 18px;
+    border-top: 1px solid var(--home-border);
+  }
+
+  .actionsFallback {
+    max-width: 440px;
+  }
+
+  .authBlock {
+    gap: 14px;
+  }
+
+  .greetingBox {
+    padding: 0;
+    border-top: none;
+    max-width: 440px;
+  }
+
+  .greetingName {
+    font-size: 1.1875rem;
+    line-height: 1.35;
+  }
+
+  .greetingHelp {
+    margin-top: 4px;
+    font-size: 0.90625rem;
+    line-height: 1.45;
+  }
+
+  /* 360px 폭에서도 "그룹 만들기" / "코드로 그룹 입장하기"가 한 줄에 들어가도록 비율 배분 */
+  .actionStack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 10px;
+    max-width: 440px;
+  }
+
+  .actionStackSingle {
+    display: flex;
+    flex-direction: column;
+    max-width: 440px;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    min-height: 48px;
+    padding: 11px 10px;
+    font-size: 0.90625rem;
+    white-space: nowrap;
+  }
+
+  .utilityLinks {
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: none;
+    gap: 4px 20px;
+    max-width: 440px;
+  }
+
+  .utilityLink {
+    font-size: 0.90625rem;
+  }
+
+  .exampleBand {
+    width: 100%;
+    background-color: var(--background);
+    border-top: none;
+    border-bottom: none;
+    padding: 0 20px;
+    margin-bottom: 0;
+    cursor: default;
+  }
+
+  .exampleInner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 30px 0 24px;
+    border-top: 1px solid var(--home-border);
+  }
+
+  /* 홈 모바일에서는 푸터 원래 구분선 하나만 본문 폭(20px)에 맞춰 유지하고 간격을 약 70px로 맞춘다(타 화면 푸터 미영향). */
+  .homeRoot + :global(footer) {
+    padding-top: 0;
+    padding-inline: 20px;
+  }
+
+  .homeRoot + :global(footer) > div {
+    padding-top: 20px;
+  }
+
+  .editorialCaption {
+    margin-bottom: 22px;
+  }
+
+  .stageCol {
+    padding-left: 26px;
+    padding-bottom: 34px;
+  }
+
+  .stageCol:last-child {
+    padding-bottom: 0;
+  }
+
+  /* 장식용 세로 노선: 점(10px, 중심 y=11px, x=5px) 중심에서 다음 점 중심까지 끊김 없이 연결 */
+  .stageCol:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 11px;
+    bottom: -11px;
+    width: 2px;
+    background-color: var(--home-border-strong);
+  }
+
+  .stageCol::after {
+    left: 0;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    background-color: var(--background);
+  }
+
+  .stagePrimary::after {
+    border-color: var(--home-primary);
+    background-color: var(--home-primary);
+  }
+
+  .beatTitle {
+    margin-bottom: 12px;
+    font-size: 1rem;
+    line-height: 22px;
+  }
+
+  /* 1. 동네 투표: 이름·막대·표 수를 한 줄로 유지하면서 줄 간격 확보 */
+  .pollBars {
+    gap: 11px;
+  }
+
+  .pollRow {
+    display: grid;
+    grid-template-columns: 3.2rem minmax(56px, 1fr) 4.6rem;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pollMeta {
+    display: contents;
+  }
+
+  .pollName {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.90625rem;
+    white-space: nowrap;
+  }
+
+  .barTrack {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .pollStat {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+    gap: 6px;
+    font-size: 0.84375rem;
+  }
+
+  /* 2. 후보 반응 */
+  .candidateLine {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .candidateName {
+    font-size: 1rem;
+  }
+
+  .tallyLine {
+    padding: 10px 0;
+    gap: 6px 18px;
+    font-size: 0.875rem;
+  }
+
+  .tallyNote {
+    margin-top: 9px;
+    line-height: 1.5;
+  }
+
+  /* 3. 이어진 코스 */
+  .courseSteps {
+    gap: 10px;
+  }
+
+  .courseStep {
+    gap: 9px;
+    font-size: 0.90625rem;
+  }
+}
+
+/* ── 데스크톱(960px+): 시안 B (상단 제목·로그인 띠 + 하단 연한 배경 3열 가로 흐름) ── */
+@media (min-width: 960px) {
+  .homeRoot {
+    line-height: 1.55;
+  }
+
+  .topbarInner {
+    padding: 6px 32px;
+  }
+
+  .pageMain {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .heroBand {
+    background-color: var(--background);
+  }
+
+  .heroInner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(24px, 5vh, 52px) 32px clamp(22px, 4vh, 44px);
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 48px;
+    align-items: center;
+  }
+
+  .heroHeading {
+    font-size: clamp(1.25rem, 6.85cqi, 2.0625rem);
+  }
+
+  .heroSub {
+    margin-top: 10px;
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 40ch;
+  }
+
+  /* 로그인·로그아웃·프로필 미입력·Suspense 모두 같은 최소 높이를 유지해 화면 튐을 막는다. */
+  .actionsSlot {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-height: 168px;
+    padding-top: 0;
+    padding-left: 28px;
+    border-left: 1px solid var(--home-border);
+  }
+
+  .actionsFallback {
+    min-height: 168px;
+    max-width: none;
+  }
+
+  .authBlock {
+    gap: 12px;
+    width: 100%;
+  }
+
+  .greetingBox {
+    padding: 0;
+    border-top: none;
+    max-width: none;
+  }
+
+  .greetingName {
+    font-size: 1.125rem;
+  }
+
+  .greetingHelp {
+    margin-top: 3px;
+    font-size: 0.875rem;
+  }
+
+  .actionStack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    max-width: none;
+  }
+
+  .actionStackSingle {
+    display: flex;
+    max-width: 280px;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    min-height: 46px;
+    padding: 11px 14px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .utilityLinks {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    max-width: none;
+  }
+
+  .utilityLink {
+    font-size: 0.875rem;
+  }
+
+  .exampleBand {
+    flex: 1;
+    width: 100%;
+    background-color: var(--home-surface);
+    border-top: 1px solid var(--home-border);
+    padding-top: 0;
+    cursor: default;
+  }
+
+  .exampleInner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vh, 40px) 32px clamp(24px, 4.5vh, 48px);
+  }
+
+  .editorialCaption {
+    margin-bottom: 18px;
+  }
+
+  /* 3열 균등 폭 + 지하철 노선 트랙: 점은 각 칸 제목 왼쪽 끝(0), 선은 첫 점 중심에서 마지막 점 중심까지 */
+  .stageGrid {
+    --stage-gap: 48px;
+    --stage-dot: 10px;
+    --stage-line: 2px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--stage-gap);
+  }
+
+  .stageCol {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 0 0;
+  }
+
+  .stageCol:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--stage-dot) / 2);
+    right: calc(-1 * (var(--stage-gap) + var(--stage-dot) / 2));
+    top: calc((var(--stage-dot) - var(--stage-line)) / 2);
+    height: var(--stage-line);
+    background-color: var(--home-border-strong);
+  }
+
+  .stageCol::after {
+    left: 0;
+    top: 0;
+    width: var(--stage-dot);
+    height: var(--stage-dot);
+    background-color: var(--home-surface);
+  }
+
+  .stagePrimary::after {
+    border-color: var(--home-primary);
+    background-color: var(--home-primary);
+  }
+
+  /* 칸 세로 구분선은 가로선 아래(.stageBody 시작점)에서만 그려져 겹치거나 뚫지 않는다. */
+  .stageBody {
+    position: relative;
+    flex: 1;
+    padding-bottom: 4px;
+  }
+
+  .stageCol:not(:last-child) .stageBody::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--stage-gap) / -2);
+    width: 1px;
+    background-color: var(--home-border);
+  }
+
+  .beatTitle {
+    margin-bottom: 12px;
+    font-size: 0.96875rem;
+    line-height: 1.35;
+  }
+
+  .pollBars {
+    gap: 11px;
+  }
+
+  .pollRow {
+    gap: 5px;
+  }
+
+  .pollMeta {
+    gap: 10px;
+  }
+
+  .pollName {
+    font-size: 0.90625rem;
+  }
+
+  .pollStat {
+    gap: 6px;
+    font-size: 0.84375rem;
+  }
+
+  .candidateLine {
+    gap: 7px;
+  }
+
+  .candidateName {
+    font-size: 1rem;
+  }
+
+  .tallyLine {
+    padding: 9px 0;
+    gap: 6px 16px;
+  }
+
+  .tallyNote {
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  .courseSteps {
+    gap: 9px;
+  }
+
+  .courseStep {
+    gap: 8px;
+    font-size: 0.90625rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
