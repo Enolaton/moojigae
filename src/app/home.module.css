@@ -1,0 +1,558 @@
+/*
+ * 메인 화면(시안 D) 전용 스타일.
+ * 홈 화면은 2026-12-10의 "색은 분류 칩과 반응 버튼에만" 규칙의 의도적인 예외다(사용자 확정).
+ * 새 색 토큰은 모두 .homeRoot 범위 안에서만 정의하며, 페이지 배경은 공통 푸터와 경계가 생기지 않도록
+ * 앱의 기존 var(--background)를 그대로 사용한다.
+ */
+
+.homeRoot {
+  --home-topbar-bg: #f3f5fc;
+  --home-surface: #f3f5fc;
+  --home-surface-strong: #e8ecf8;
+  --home-card-bg: #ffffff;
+  --home-border: #dfe4f2;
+  --home-border-strong: #bac4e0;
+  --home-fg: #141726;
+  --home-fg-secondary: #394059;
+  --home-fg-muted: #505875; /* >= 6.8:1 on #ffffff, >= 6.3:1 on #f3f5fc */
+
+  --home-primary: #2438c4; /* >= 8.7:1 with #ffffff */
+  --home-primary-hover: #1b2ca3;
+  --home-primary-press: #142180;
+  --home-on-primary: #ffffff;
+
+  --home-hue-1: #e45d42;
+  --home-hue-2: #d98218;
+  --home-hue-3: #4a932c;
+  --home-hue-4: #138a72;
+  --home-hue-5: #2368c9;
+  --home-hue-6: #6349d4;
+  --home-hue-7: #c73c76;
+
+  --home-stage-1-bg: #eef4fd;
+  --home-stage-1-border: #c5daf8;
+  --home-stage-1-accent: #1a4ea0; /* >= 7.1:1 on #eef4fd */
+  --home-stage-1-selected: #2368c9;
+
+  --home-stage-2-bg: #ecf9f4;
+  --home-stage-2-border: #b4e4d2;
+  --home-stage-2-accent: #0b6653; /* >= 6.3:1 on #ecf9f4 */
+
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--background);
+  color: var(--home-fg);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+@media (prefers-color-scheme: dark) {
+  .homeRoot {
+    --home-topbar-bg: #131829;
+    --home-surface: #131829;
+    --home-surface-strong: #1b2238;
+    --home-card-bg: #171c2e;
+    --home-border: #262e47;
+    --home-border-strong: #3e4a6e;
+    --home-fg: #f2f4fb;
+    --home-fg-secondary: #cfd6eb;
+    --home-fg-muted: #a6b0cc; /* >= 7.5:1 on #171c2e, >= 9.2:1 on #0a0a0a */
+
+    --home-primary: #8fa2ff; /* >= 7.6:1 with #0c0f19 */
+    --home-primary-hover: #a7b6ff;
+    --home-primary-press: #758bf8;
+    --home-on-primary: #0c0f19;
+
+    --home-stage-1-bg: #131d33;
+    --home-stage-1-border: #243961;
+    --home-stage-1-accent: #8fbaff; /* >= 7.9:1 on #131d33 */
+    --home-stage-1-selected: #6da3ff;
+
+    --home-stage-2-bg: #0f2521;
+    --home-stage-2-border: #1d4a40;
+    --home-stage-2-accent: #6ad9b5; /* >= 9.6:1 on #0f2521 */
+  }
+}
+
+/* ── 최상단 7색 스펙트럼 띠 ── */
+.spectrumBar {
+  width: 100%;
+  height: 5px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.spectrumBar span:nth-child(1) { background: var(--home-hue-1); }
+.spectrumBar span:nth-child(2) { background: var(--home-hue-2); }
+.spectrumBar span:nth-child(3) { background: var(--home-hue-3); }
+.spectrumBar span:nth-child(4) { background: var(--home-hue-4); }
+.spectrumBar span:nth-child(5) { background: var(--home-hue-5); }
+.spectrumBar span:nth-child(6) { background: var(--home-hue-6); }
+.spectrumBar span:nth-child(7) { background: var(--home-hue-7); }
+
+/* ── 상단 브랜드 바 ── */
+.topbar {
+  width: 100%;
+  background-color: var(--home-topbar-bg);
+  border-bottom: 1px solid var(--home-border);
+}
+
+.topbarInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .topbarInner {
+    padding: 16px 32px;
+  }
+}
+
+.brand {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--home-fg);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--home-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.brandTag {
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+  font-weight: 400;
+}
+
+/* ── 메인 그리드 (모바일 단일 열 → 데스크톱 좌우 분할) ── */
+.pageMain {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .pageMain {
+    padding: 64px 32px 72px;
+    grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.3fr);
+    gap: 60px;
+  }
+}
+
+/* ── 왼쪽(모바일 상단): 핵심 메시지와 행동 영역 ── */
+.leadCol {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  container-type: inline-size;
+}
+
+/* 320px~1280px 전 구간에서 "모여," 뒤로 정확히 두 줄이 되도록 컨테이너 너비에 맞춰 조절한다. */
+.heroHeading {
+  margin: 0;
+  font-size: clamp(1.2rem, 7.15cqi, 2.0625rem);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  color: var(--home-fg);
+}
+
+.heroSub {
+  margin: 12px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--home-fg-secondary);
+  max-width: 36ch;
+}
+
+/* 로그인 상태 블록 및 Suspense 자리 확보 */
+.actionsSlot {
+  padding-top: 8px;
+}
+
+.actionsFallback {
+  min-height: 52px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.authBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.greetingBox {
+  padding: 16px 0 12px;
+  border-top: 1px solid var(--home-border);
+  width: 100%;
+  max-width: 380px;
+}
+
+.greetingName {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--home-fg);
+}
+
+.greetingHelp {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: var(--home-fg-muted);
+}
+
+.actionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.btnPrimary,
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.btnPrimary {
+  background-color: var(--home-primary);
+  color: var(--home-on-primary);
+}
+
+.btnPrimary:hover {
+  opacity: 1;
+  background-color: var(--home-primary-hover);
+}
+
+.btnPrimary:active {
+  background-color: var(--home-primary-press);
+  transform: scale(0.98);
+}
+
+.btnSecondary {
+  background-color: var(--background);
+  color: var(--home-fg);
+  border-color: var(--home-border-strong);
+}
+
+.btnSecondary:hover {
+  opacity: 1;
+  background-color: var(--home-surface);
+}
+
+.btnSecondary:active {
+  background-color: var(--home-surface-strong);
+  transform: scale(0.98);
+}
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible {
+  outline: 2px solid var(--home-primary);
+  outline-offset: 2px;
+}
+
+.utilityLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--home-border);
+  max-width: 380px;
+}
+
+.utilityLink {
+  min-width: 44px;
+  font-size: 0.9375rem;
+  color: var(--home-fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.utilityLink:hover {
+  opacity: 1;
+  color: var(--home-fg);
+}
+
+.utilityLink:focus-visible {
+  outline: 2px solid var(--home-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── 오른쪽(모바일 하단): 진행 흐름 예시 시트 (비대화형 일러스트) ── */
+.flowSheet {
+  border: 1.5px solid var(--home-border-strong);
+  border-radius: 10px;
+  background-color: var(--home-surface);
+  overflow: hidden;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--home-border);
+  background-color: var(--home-card-bg);
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--home-fg);
+}
+
+.exampleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--home-border-strong);
+  background-color: var(--home-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--home-fg-muted);
+}
+
+.flowStage {
+  padding: 20px;
+}
+
+.stage1 {
+  background-color: var(--home-stage-1-bg);
+}
+
+.stage2 {
+  background-color: var(--home-stage-2-bg);
+  border-top: 1px solid var(--home-stage-2-border);
+}
+
+.stageHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.stageNum {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage1 .stageNum {
+  color: var(--home-stage-1-accent);
+}
+
+.stage2 .stageNum {
+  color: var(--home-stage-2-accent);
+}
+
+.stageName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--home-fg);
+}
+
+/* 1단계: 장소 3곳 투표 예시 */
+.voteList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.voteRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--home-stage-1-border);
+  background-color: var(--home-card-bg);
+}
+
+.voteRowSelected {
+  border-color: var(--home-stage-1-selected);
+  border-width: 1.5px;
+}
+
+.votePlace {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.votePlaceName {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--home-fg);
+}
+
+.votePlaceNote {
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+}
+
+.voteCount {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--home-fg-secondary);
+  white-space: nowrap;
+}
+
+.voteRowSelected .voteCount {
+  color: var(--home-stage-1-accent);
+}
+
+/* 2단계: 항목 카드 반응 예시 + 코스 쌓기 */
+.cardSpecimen {
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--home-stage-2-border);
+  background-color: var(--home-card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cardMetaGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--home-fg);
+}
+
+.cardSub {
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+}
+
+/* 좋아요는 globals.css의 .react-like 색을 그대로 재사용하고, 보류·싫어요만 중립 색을 준다. */
+.reactionRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.reactionPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+  font-size: 0.875rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+.reactionNeutral {
+  border-color: var(--home-border-strong);
+  background-color: var(--home-surface);
+  color: var(--home-fg-secondary);
+}
+
+.courseTrail {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--home-stage-2-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--home-fg-muted);
+}
+
+.trailStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--home-stage-2-border);
+  background-color: var(--home-card-bg);
+  color: var(--home-fg);
+  font-weight: 600;
+}
+
+.trailSep {
+  color: var(--home-fg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnPrimary,
+  .btnSecondary {
+    transition: none;
+  }
+
+  .btnPrimary:active,
+  .btnSecondary:active {
+    transform: none;
+  }
+}
