@@ -48,7 +48,7 @@ async function NewRequestContent({ params }: { params: PageProps<"/groups/[id]/r
 
 export default function NewRequestPage({ params }: PageProps<"/groups/[id]/requests/new">) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center gap-6 px-4 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center gap-6 px-4 py-10">
       <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
         <NewRequestContent params={params} />
       </Suspense>
