@@ -128,11 +128,32 @@ test("혼잡도 기준 문구와 결과 안내", () => {
 
   const none = resultNotes(["P", "A"], null, null, hourWindow(null, null), "off");
   assert.ok(none.some((n) => n.includes("혼잡도는 아직 데이터를 쌓는 중")));
-  assert.ok(none.some((n) => n.includes("날씨는 오늘 일정과 24시간 안의 예보")));
+  assert.ok(none.some((n) => n.includes("날씨와 미세먼지 예보가 없어")));
   const def = resultNotes(["C", "P"], null, null, hourWindow(null, null), "now");
   assert.deepEqual(def, ["만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요."]);
   assert.deepEqual(resultNotes(["C"], 14, 18, hourWindow(14, 18), "now"), []);
   assert.ok(resultNotes(["C"], 14, 18, hourWindow(14, 18), "forecast")[0].includes("시간별 예보"));
+});
+
+test("결과 안내: 날씨·미세먼지 예보 조합에 맞게 실제 반영 내용을 알린다", () => {
+  const w = hourWindow(14, 18);
+  const kmaDaily = resultNotes(["C"], 14, 18, w, "kma", false, "daily").join(" ");
+  assert.match(kmaDaily, /기상청 단기예보/);
+  assert.match(kmaDaily, /대기오염 예보/);
+  assert.match(kmaDaily, /기상특보는 오늘 일정에만/);
+  assert.doesNotMatch(kmaDaily, /미세먼지와 기상특보는 오늘/);
+
+  const midWeekly = resultNotes(["C"], 14, 18, w, "kma-mid", false, "weekly").join(" ");
+  assert.match(midWeekly, /중기·주간예보/);
+  assert.match(midWeekly, /점수에만 반영/);
+
+  const airOnlyDaily = resultNotes(["C"], 14, 18, w, "off", false, "daily").join(" ");
+  assert.match(airOnlyDaily, /날씨 예보는 없어/);
+  assert.match(airOnlyDaily, /미세먼지만 대기오염 예보/);
+
+  const airOnlyWeekly = resultNotes(["C"], 14, 18, w, "off", false, "weekly").join(" ");
+  assert.match(airOnlyWeekly, /날씨 예보는 없어/);
+  assert.match(airOnlyWeekly, /미세먼지만 주간예보/);
 });
 
 test("이동시간이 빠졌으면 누구의 조건인지 말하지 않고 알린다", () => {

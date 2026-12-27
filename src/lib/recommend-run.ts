@@ -22,6 +22,7 @@ import {
 import { todayKst } from "./outings.ts";
 import { isOverlapping } from "./place-overlaps.ts";
 import { afterRun } from "./recommend-state.ts";
+import { airForecast, type AirSource } from "./air-forecast.ts";
 import { forecastWeather } from "./forecast.ts";
 import { kmaWeather, type KmaWeather } from "./kma.ts";
 import { hourWindow, windowLabel, type HourWindow } from "./time-window.ts";
@@ -243,7 +244,7 @@ export function congestNote(date: string, startHour: number | null, endHour: num
 /** 날씨 점수의 근거: 지금 관측값(오늘), 시간별 예보(24시간 안), 없음. */
 export type WeatherSource = "now" | "forecast" | "kma" | "kma-mid" | "off";
 
-/** 결과 화면에 한 줄로 알릴 사항: 시각 미정 기준, 혼잡도·날씨를 점수에 쓰지 못한 이유. */
+/** 결과 화면에 한 줄로 알릴 사항: 시각 미정 기준, 혼잡도·날씨·미세먼지 반영 근거. */
 export function resultNotes(
   used: string[],
   startHour: number | null,
@@ -252,6 +253,7 @@ export function resultNotes(
   weather: WeatherSource,
   /** 이동시간 조회가 일부 실패해 이동 항목을 못 썼다. */
   travelMissing = false,
+  air: AirSource = "off",
 ): string[] {
   const notes: string[] = [];
   // 누구의 조건인지 드러나지 않게 쓴다(그룹원과 공유 링크에서 모두 보인다).
@@ -259,10 +261,24 @@ export function resultNotes(
   if (!used.includes("C")) notes.push("혼잡도는 아직 데이터를 쌓는 중이라 이번 점수에는 반영하지 못했어요.");
   else if (w.basis === "default") notes.push("만나는 시간이 정해지지 않아 낮 시간대(10~20시) 평소 혼잡도로 계산했어요.");
   else if (w.basis !== "range") notes.push(`만나는 시간이 일부만 정해져 ${w.hours[0]}~${w.hours[w.hours.length - 1] + 1}시 평소 혼잡도로 계산했어요.`);
-  if (weather === "forecast") notes.push("날씨는 시간별 예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
-  if (weather === "kma") notes.push("날씨는 기상청 단기예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
-  if (weather === "kma-mid") notes.push("날씨는 기상청 중기예보를 참고해 점수에만 반영했어요. 예보는 바뀔 수 있어요.");
-  if (weather === "off") notes.push("날씨는 오늘 일정과 24시간 안의 예보가 있는 일정에만 반영해요. 이번 점수에는 넣지 않았어요.");
+
+  if (weather === "forecast") {
+    if (air === "daily") notes.push("날씨는 시간별 예보, 미세먼지는 대기오염 예보로 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else if (air === "weekly") notes.push("날씨는 시간별 예보, 미세먼지는 주간예보를 참고해 점수에만 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else notes.push("날씨는 시간별 예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
+  } else if (weather === "kma") {
+    if (air === "daily") notes.push("날씨는 기상청 단기예보, 미세먼지는 대기오염 예보로 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else if (air === "weekly") notes.push("날씨는 기상청 단기예보, 미세먼지는 주간예보를 참고해 점수에만 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else notes.push("날씨는 기상청 단기예보로 반영했어요. 미세먼지와 기상특보는 오늘 일정에만 반영해요.");
+  } else if (weather === "kma-mid") {
+    if (air === "daily") notes.push("날씨는 기상청 중기예보를 참고해 점수에만 반영했고, 미세먼지는 대기오염 예보로 반영했어요. 기상특보는 오늘 일정에만 반영하고, 예보는 바뀔 수 있어요.");
+    else if (air === "weekly") notes.push("날씨와 미세먼지는 중기·주간예보를 참고해 점수에만 반영했어요. 기상특보는 오늘 일정에만 반영하고, 예보는 바뀔 수 있어요.");
+    else notes.push("날씨는 기상청 중기예보를 참고해 점수에만 반영했어요. 미세먼지와 기상특보는 반영하지 않았고, 예보는 바뀔 수 있어요.");
+  } else if (weather === "off") {
+    if (air === "daily") notes.push("날씨 예보는 없어 반영하지 않았고, 미세먼지만 대기오염 예보로 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else if (air === "weekly") notes.push("날씨 예보는 없어 반영하지 않았고, 미세먼지만 주간예보를 참고해 점수에만 반영했어요. 기상특보는 오늘 일정에만 반영해요.");
+    else notes.push("날씨와 미세먼지 예보가 없어 이번 점수에는 반영하지 않았어요.");
+  }
   return notes;
 }
 
@@ -377,13 +393,17 @@ async function compute(
   );
   // 일부 장소만 예보가 있으면 비교가 고르지 않아, 절반 이상일 때만 쓴다.
   let weather: WeatherSource = today ? "now" : forecasts.size > 0 && forecasts.size * 2 >= snaps.length ? "forecast" : "off";
-  // 24시간 예보보다 먼 날짜는 기상청 예보를 쓴다. 인증키가 없으면 빈 값이라 지금처럼 날씨를 뺀다.
-  let kma = new Map<number, KmaWeather>();
-  if (weather === "off") {
-    const located = places.flatMap((p) => (p.lat === null || p.lng === null ? [] : [{ id: p.id, lat: Number(p.lat), lng: Number(p.lng) }]));
-    kma = await kmaWeather(located, request.target_date, window.hours);
-    if (kma.size > 0 && kma.size * 2 >= located.length) weather = [...kma.values()][0]!.soft ? "kma-mid" : "kma";
+  // 24시간 예보보다 먼 날짜는 기상청 예보를 쓰고, 오늘이 아닌 일정은 서울 미세먼지 예보(에어코리아)도 함께 조회한다.
+  // 인증키가 없으면 둘 다 빈 값이라 반영하지 않는다.
+  const located = places.flatMap((p) => (p.lat === null || p.lng === null ? [] : [{ id: p.id, lat: Number(p.lat), lng: Number(p.lng) }]));
+  const [kma, airRes] = await Promise.all([
+    weather === "off" ? kmaWeather(located, request.target_date, window.hours) : Promise.resolve(new Map<number, KmaWeather>()),
+    today ? Promise.resolve(null) : airForecast(request.target_date),
+  ]);
+  if (weather === "off" && kma.size > 0 && kma.size * 2 >= located.length) {
+    weather = [...kma.values()][0]!.soft ? "kma-mid" : "kma";
   }
+  const air: AirSource = airRes?.source ?? "off";
 
   const coords = new Map(places.map((p) => [p.id, p]));
   const placeInfos: PlaceInfo[] = places.flatMap((p) => {
@@ -412,9 +432,10 @@ async function compute(
         precpt_type: today ? s.precpt_type : (fc?.precpt_type ?? null),
         pm10: today && s.pm10 !== null ? Number(s.pm10) : null,
         pm25: today && s.pm25 !== null ? Number(s.pm25) : null,
-        air_idx: today ? s.air_idx : null,
+        air_idx: today ? s.air_idx : (airRes?.grade ?? null),
         weather_alerts: today ? s.weather_alerts : null,
         ...(far?.soft ? { weather_soft: true } : {}),
+        ...(airRes?.soft ? { air_soft: true } : {}),
       },
     ];
   });
@@ -426,7 +447,7 @@ async function compute(
     people,
     places: placeInfos,
     congestNote: congestNote(request.target_date, request.start_hour, request.end_hour, window),
-    useWeather: weather !== "off",
+    useWeather: weather !== "off" || air !== "off",
   };
 
   const startCoords = new Map(people.map((p) => [p.id, starts.get(startOfPerson.get(p.id)!)!]));
@@ -499,7 +520,15 @@ async function compute(
           used: result.used,
           excluded: result.excluded,
           travel_used: result.used.includes("D"),
-          notes: resultNotes(result.used, request.start_hour, request.end_hour, window, weather, top.length > 0 && !result.used.includes("D")),
+          notes: resultNotes(
+            result.used,
+            request.start_hour,
+            request.end_hour,
+            window,
+            weather,
+            top.length > 0 && !result.used.includes("D"),
+            air,
+          ),
         },
       },
     })

@@ -31,6 +31,14 @@ export function SiteFooter() {
             </li>
             <li>이동 시간·주변 장소 검색: 카카오</li>
             <li>
+              날씨 예보(단기·중기예보): 기상청(공공데이터포털{" "}
+              <a href="https://www.data.go.kr" target="_blank" rel="noopener noreferrer" className={link}>www.data.go.kr</a>)
+            </li>
+            <li>
+              미세먼지 예보(대기오염정보): 한국환경공단 에어코리아(
+              <a href="https://www.airkorea.or.kr" target="_blank" rel="noopener noreferrer" className={link}>www.airkorea.or.kr</a>, 공공누리 제3유형)
+            </li>
+            <li>
               공연 정보: (재)예술경영지원센터 공연예술통합전산망(
               <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className={link}>www.kopis.or.kr</a>)
             </li>

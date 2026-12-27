@@ -149,6 +149,27 @@ test("날씨: 비 오면 야외만 제외하고, 실내 중심은 그대로 둔�
   assert.equal(weatherScore(place({ id: 7, category: "공원", temp: -3 })), 0);
 });
 
+test("미세먼지 예보와 거친 예보(weather_soft·air_soft)는 서로 간섭하지 않는다", () => {
+  // 예보통보 나쁨/매우나쁨은 중기 날씨 예보(weather_soft)와 함께여도 야외 장소를 제외한다.
+  assert.equal(weatherBlocked(place({ id: 1, category: "공원", air_idx: "나쁨", weather_soft: true })), "미세먼지가 나빠요");
+  assert.equal(weatherBlocked(place({ id: 2, category: "공원", air_idx: "매우나쁨", temp: null })), "미세먼지가 나빠요");
+  assert.equal(weatherBlocked(place({ id: 3, air_idx: "매우나쁨" })), null);
+
+  // 주간예보 높음(air_soft)은 야외 장소를 제외하지 않고 점수만 낮춘다.
+  const weeklyHighPark = place({ id: 4, category: "공원", temp: 18, air_idx: "높음", air_soft: true });
+  assert.equal(weatherBlocked(weeklyHighPark), null);
+  assert.equal(weatherScore(weeklyHighPark), 0.35);
+  // 기온이 없어도(날씨 예보 off, 미세먼지만 반영) 야외 점수가 낮아진다.
+  assert.equal(weatherScore(place({ id: 5, category: "공원", temp: null, air_idx: "높음", air_soft: true })), 0.35);
+  // 주간예보 낮음은 점수를 깎지 않는다.
+  assert.equal(weatherScore(place({ id: 6, category: "공원", temp: 18, air_idx: "낮음", air_soft: true })), 1);
+  // 주간예보(air_soft)가 켜져 있어도 단기 비 예보(weather_soft 없음)는 여전히 야외를 제외한다.
+  assert.equal(weatherBlocked(place({ id: 7, category: "공원", precpt_type: "비", air_idx: "높음", air_soft: true })), "비·눈이 와요");
+  // 중기 비 예보(weather_soft)는 야외를 제외하지 않고 0.2점을 유지한다.
+  assert.equal(weatherBlocked(place({ id: 8, category: "공원", precpt_type: "비", weather_soft: true, air_idx: "높음", air_soft: true })), null);
+  assert.equal(weatherScore(place({ id: 8, category: "공원", precpt_type: "비", weather_soft: true, air_idx: "높음", air_soft: true })), 0.2);
+});
+
 test("예산: 결제 1건당 평균이 상한 안이면 1, 넘으면 줄고, 정보가 없으면 null", () => {
   const p = place({ id: 1 }); // (3.0M+3.4M)/2/100 = 32,000원
   assert.equal(ticketOf(p), 32000);
