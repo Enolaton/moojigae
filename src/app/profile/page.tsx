@@ -42,7 +42,7 @@ async function ProfileContent() {
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center gap-6 px-4 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center gap-6 px-4 py-10">
       <h1 className="text-2xl font-bold tracking-tight">내 정보</h1>
       <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
         <ProfileContent />
