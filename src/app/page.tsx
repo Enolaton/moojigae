@@ -1,23 +1,9 @@
-import localFont from "next/font/local";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { parseCategoryLabel } from "@/lib/category-color";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
-
-// 홈 화면은 2026-12-10의 "색은 분류 칩과 반응 버튼에만" 규칙의 의도적인 예외다(시안 D 확정).
-// 글꼴(Pretendard 한글 서브셋)과 시안 D 색 토큰은 이 메인 화면에만 적용한다.
-const pretendard = localFont({
-  src: [
-    { path: "./fonts/Pretendard-Regular.subset.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/Pretendard-SemiBold.subset.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/Pretendard-Bold.subset.woff2", weight: "700", style: "normal" },
-  ],
-  display: "swap",
-  adjustFontFallback: false,
-  fallback: ["Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "sans-serif"],
-});
 
 function categoryChipClass(label: string) {
   const hue = parseCategoryLabel(label)?.hue ?? "gray";
@@ -74,24 +60,7 @@ export default function Home() {
   const parkChip = "cat cat-green";
 
   return (
-    <div className={`${pretendard.className} ${styles.homeRoot}`}>
-      <div className={styles.spectrumBar} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-
-      <header className={styles.topbar}>
-        <div className={styles.topbarInner}>
-          <Link href="/" className={styles.brand}>무지개</Link>
-          <span className={styles.brandTag}>서울 모임 장소·일정 결정</span>
-        </div>
-      </header>
-
+    <div className={styles.homeRoot}>
       <main className={styles.pageMain}>
         <section className={styles.heroBand} aria-labelledby="main-title">
           <div className={styles.heroInner}>

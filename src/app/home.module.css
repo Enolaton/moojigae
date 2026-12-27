@@ -1,12 +1,10 @@
 /*
- * 메인 화면 전용 스타일 (색 토큰 시안 D + 데스크톱 960px+ 시안 B 배치).
- * 홈 화면은 2026-12-10의 "색은 분류 칩과 반응 버튼에만" 규칙의 의도적인 예외다(사용자 확정).
- * 새 색 토큰은 모두 .homeRoot 범위 안에서만 정의하며, 페이지 배경은 공통 푸터와 경계가 생기지 않도록
- * 앱의 기존 var(--background)를 그대로 사용한다.
+ * 메인 화면 전용 스타일 (데스크톱 960px+ 3열 흐름·모바일 세로 흐름).
+ * 글꼴·주 버튼 파란색·상단 7색 띠와 바는 전역(layout.tsx, globals.css, site-header.tsx)에서 제공한다.
+ * 페이지 배경은 공통 푸터와 경계가 생기지 않도록 앱의 var(--background)를 그대로 사용한다.
  */
 
 .homeRoot {
-  --home-topbar-bg: #f3f5fc;
   --home-surface: #f3f5fc;
   --home-surface-strong: #e8ecf8;
   --home-card-bg: #ffffff;
@@ -16,18 +14,10 @@
   --home-fg-secondary: #394059;
   --home-fg-muted: #505875; /* >= 6.8:1 on #ffffff, >= 6.3:1 on #f3f5fc */
 
-  --home-primary: #2438c4; /* >= 8.7:1 with #ffffff */
-  --home-primary-hover: #1b2ca3;
-  --home-primary-press: #142180;
-  --home-on-primary: #ffffff;
-
-  --home-hue-1: #e45d42;
-  --home-hue-2: #d98218;
-  --home-hue-3: #4a932c;
-  --home-hue-4: #138a72;
-  --home-hue-5: #2368c9;
-  --home-hue-6: #6349d4;
-  --home-hue-7: #c73c76;
+  --home-primary: var(--primary);
+  --home-primary-hover: var(--primary-hover);
+  --home-primary-press: var(--primary-press);
+  --home-on-primary: var(--on-primary);
 
   --home-like-text: #085041; /* >= 9.4:1 on #ffffff */
   --home-like-dot: #138a72;
@@ -43,7 +33,6 @@
 
 @media (prefers-color-scheme: dark) {
   .homeRoot {
-    --home-topbar-bg: #131829;
     --home-surface: #131829;
     --home-surface-strong: #1b2238;
     --home-card-bg: #171c2e;
@@ -53,75 +42,9 @@
     --home-fg-secondary: #cfd6eb;
     --home-fg-muted: #a6b0cc; /* >= 7.5:1 on #171c2e, >= 9.2:1 on #0a0a0a */
 
-    --home-primary: #8fa2ff; /* >= 7.6:1 with #0c0f19 */
-    --home-primary-hover: #a7b6ff;
-    --home-primary-press: #758bf8;
-    --home-on-primary: #0c0f19;
-
     --home-like-text: #7be0bc; /* >= 13.0:1 on #0a0a0a */
     --home-like-dot: #5dcaa5;
   }
-}
-
-/* ── 최상단 7색 스펙트럼 띠 ── */
-.spectrumBar {
-  width: 100%;
-  height: 5px;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  flex-shrink: 0;
-}
-
-.spectrumBar span:nth-child(1) { background: var(--home-hue-1); }
-.spectrumBar span:nth-child(2) { background: var(--home-hue-2); }
-.spectrumBar span:nth-child(3) { background: var(--home-hue-3); }
-.spectrumBar span:nth-child(4) { background: var(--home-hue-4); }
-.spectrumBar span:nth-child(5) { background: var(--home-hue-5); }
-.spectrumBar span:nth-child(6) { background: var(--home-hue-6); }
-.spectrumBar span:nth-child(7) { background: var(--home-hue-7); }
-
-/* ── 상단 브랜드 바 ── */
-.topbar {
-  width: 100%;
-  background-color: var(--home-topbar-bg);
-  border-bottom: 1px solid var(--home-border);
-  flex-shrink: 0;
-}
-
-.topbarInner {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 12px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.brand {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-  color: var(--home-fg);
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding-inline: 4px;
-  margin-inline: -4px;
-}
-
-.brand:focus-visible {
-  outline: 2px solid var(--home-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.brandTag {
-  font-size: 0.8125rem;
-  color: var(--home-fg-muted);
-  font-weight: 400;
 }
 
 /* ── 메인 레이아웃 (960px 미만: 기존 단일 열 세로 흐름, 960px+: 시안 B 상단 행동 + 하단 3열 가로 흐름) ── */
@@ -541,10 +464,6 @@
 
 /* ── 960px 미만(휴대폰·태블릿): 앱 배경 위에 얇은 구분선과 여백으로 덩어리를 나누고 버튼 2열·투표 한 줄·세로 노선을 유지 ── */
 @media (max-width: 959px) {
-  .topbarInner {
-    padding: 8px 20px;
-  }
-
   .pageMain {
     max-width: none;
     margin: 0;
@@ -784,10 +703,6 @@
 @media (min-width: 960px) {
   .homeRoot {
     line-height: 1.55;
-  }
-
-  .topbarInner {
-    padding: 6px 32px;
   }
 
   .pageMain {

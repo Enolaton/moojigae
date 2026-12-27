@@ -22,7 +22,7 @@ async function OnboardingContent({ searchParams }: { searchParams: PageProps<"/o
 
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center gap-6 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-4 py-10">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight">처음 오셨네요</h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">

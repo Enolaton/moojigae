@@ -93,7 +93,7 @@ export function OnboardingForm({
           <legend className={label}>{name === "likes" ? "좋아하는 것 (선택)" : "피하고 싶은 것 (선택)"}</legend>
           <div className="flex flex-wrap gap-2">
             {INTERESTS.map((i) => (
-              <label key={i} className="cursor-pointer rounded-full border border-zinc-300 px-3 py-1 text-sm has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700">
+              <label key={i} className="cursor-pointer rounded-full border border-zinc-300 px-3 py-1 text-sm has-[:checked]:border-(--primary) has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700">
                 <input type="checkbox" name={name} value={i} defaultChecked={arr(name).includes(i)} className="sr-only" />
                 {i}
               </label>
