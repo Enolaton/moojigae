@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { leaveGroup } from "../actions";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { invitePath, purposeLabel, type PublicMember } from "@/lib/groups";
 import { createClient } from "@/lib/supabase/server";
+import { LeaveGroupButton } from "./leave-group-button";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -99,10 +99,12 @@ async function GroupDetail({ params }: { params: PageProps<"/groups/[id]">["para
         )}
       </section>
 
-      <form action={leaveGroup.bind(null, id)} className="w-full text-left">
-        <button type="submit" className="link-tap text-sm text-zinc-500 underline">그룹 나가기</button>
-        <p className="mt-1 text-xs text-zinc-500">그룹장이 나가면 가장 오래된 멤버에게 넘어가고, 마지막 멤버가 나가면 그룹이 사라져요.</p>
-      </form>
+      <LeaveGroupButton
+        groupId={id}
+        groupName={group.name}
+        isOwner={group.owner_id === userData.user.id}
+        isLastMember={members.length <= 1}
+      />
     </>
   );
 }

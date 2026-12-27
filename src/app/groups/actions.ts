@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { normalizeInviteCode, parseGroupForm, parsePreferenceChoice, preferenceArgs } from "@/lib/groups";
 import { isUuid } from "@/lib/outings";
 import { createClient } from "@/lib/supabase/server";
@@ -93,13 +93,30 @@ export async function enterInviteCode(_prev: CodeState, form: FormData): Promise
   redirect(`/join/${code}`);
 }
 
+export interface LeaveGroupState {
+  error?: string;
+}
+
 /** 그룹 나가기. 그룹장이면 DB 함수가 다른 멤버에게 넘긴다. */
-export async function leaveGroup(groupId: string): Promise<void> {
-  if (!isUuid(groupId)) redirect("/groups");
+export async function leaveGroup(
+  groupId: string,
+  _prev: LeaveGroupState,
+  _form: FormData,
+): Promise<LeaveGroupState> {
+  void _prev;
+  void _form;
+  if (!isUuid(groupId)) return { error: "그룹 정보를 확인할 수 없어요." };
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) redirect(`/login?next=${encodeURIComponent(`/groups/${groupId}`)}`);
+
   const { error } = await supabase.rpc("leave_group", { p_group_id: groupId });
-  if (error && error.code !== "P0002") console.error("leave_group failed:", error.code);
-  redirect("/groups");
+  if (error) {
+    if (error.code === "28000") redirect(`/login?next=${encodeURIComponent(`/groups/${groupId}`)}`);
+    if (error.code === "P0002") return { error: "이미 나간 그룹이거나 이 그룹의 멤버가 아니에요." };
+    console.error("leave_group failed:", error.code);
+    return { error: "그룹에서 나가지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
+
+  redirect(`/groups?left=${Date.now().toString(36)}`, RedirectType.replace);
 }
