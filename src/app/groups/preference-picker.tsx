@@ -4,7 +4,7 @@ import { useState } from "react";
 import { INTERESTS } from "@/lib/profile";
 
 const chip =
-  "cursor-pointer rounded-full border border-zinc-300 px-3 py-1 text-sm has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700";
+  "cursor-pointer rounded-full border border-zinc-300 px-3 py-1 text-sm has-[:checked]:border-(--primary) has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700";
 
 const option =
   "cursor-pointer rounded-lg border border-zinc-300 px-3 py-3 has-[:checked]:border-(--primary) dark:border-zinc-700";

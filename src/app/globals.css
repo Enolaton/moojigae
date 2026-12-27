@@ -8,7 +8,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-pretendard);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -22,7 +22,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-pretendard), sans-serif;
 }
 
 /* 버튼·버튼처럼 생긴 링크·선택 칩을 누를 때 반응이 보이게 한다. */
@@ -78,14 +78,27 @@ label[class*="cursor-pointer"]:has(:focus-visible) {
   }
 }
 
-/* ── 디자인 토큰: 기본은 회색, 색은 분류 칩과 반응 버튼에만 쓴다(2026-12-10 결정). ───────────────── */
+/* ── 디자인 토큰: 본문은 중립 회색 유지, 주 버튼·선택 상태는 파란색, 상단 7색 띠·분류 칩·좋아요 버튼에 색을 쓴다. ── */
 :root {
-  --primary: #2c2c2a;
-  --primary-hover: #444441;
-  --primary-press: #171717;
-  --primary-busy: #b4b2a9;
+  --topbar-bg: #f3f5fc;
+  --topbar-border: #dfe4f2;
+  --topbar-fg: #141726;
+  --topbar-muted: #505875;
+
+  --hue-1: #e45d42;
+  --hue-2: #d98218;
+  --hue-3: #4a932c;
+  --hue-4: #138a72;
+  --hue-5: #2368c9;
+  --hue-6: #6349d4;
+  --hue-7: #c73c76;
+
+  --primary: #2438c4; /* >= 8.7:1 with #ffffff */
+  --primary-hover: #1b2ca3;
+  --primary-press: #142180;
+  --primary-busy: #bac4e0; /* >= 10.2:1 with #141726 */
   --on-primary: #ffffff;
-  --on-primary-busy: #2c2c2a;
+  --on-primary-busy: #141726;
   --like-bg: #e1f5ee;
   --like-fg: #085041;
   --like-border: #5dcaa5;
@@ -93,12 +106,17 @@ label[class*="cursor-pointer"]:has(:focus-visible) {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #ededed;
-    --primary-hover: #d3d1c7;
-    --primary-press: #b4b2a9;
-    --primary-busy: #5f5e5a;
-    --on-primary: #171717;
-    --on-primary-busy: #ededed;
+    --topbar-bg: #131829;
+    --topbar-border: #262e47;
+    --topbar-fg: #f2f4fb;
+    --topbar-muted: #a6b0cc;
+
+    --primary: #8fa2ff; /* >= 7.6:1 with #0c0f19 */
+    --primary-hover: #a7b6ff;
+    --primary-press: #758bf8;
+    --primary-busy: #3e4a6e; /* >= 7.9:1 with #f2f4fb */
+    --on-primary: #0c0f19;
+    --on-primary-busy: #f2f4fb;
     --like-bg: #085041;
     --like-fg: #e1f5ee;
     --like-border: #0f6e56;

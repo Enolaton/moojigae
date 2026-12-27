@@ -21,7 +21,7 @@ async function JoinContent({ params }: { params: PageProps<"/join/[code]">["para
 
 export default function JoinPage({ params }: PageProps<"/join/[code]">) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
       <h1 className="text-2xl font-bold tracking-tight">그룹에 참여하기</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-300">
         참여하면 이 그룹의 멤버에게 닉네임과 연령대, 취향 태그가 보여요. 집·회사 동네와 성별은 보이지 않아요.
