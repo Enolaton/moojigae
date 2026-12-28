@@ -35,6 +35,8 @@ npm run dev                         # http://localhost:3000
 
 브랜치 구조: `main` ← `dev` ← `feature/*`. 기능 브랜치의 PR은 `dev`를 대상으로 연다.
 
+`dev`·`main` 대상 PR에는 GitHub Actions(`.github/workflows/ci.yml`, `check` 잡)가 자동으로 `npm run lint`, 타입 검사(`npx next typegen` + `npx tsc --noEmit`), `npm test`, `npm run test:db`를 실행한다. 비밀값이나 `.env.local` 없이 동작하며 빌드는 Vercel 프리뷰가 맡는다.
+
 ## 데이터베이스 (Supabase)
 
 스키마는 `supabase/migrations/` 의 SQL 로 관리한다. 새 Supabase 프로젝트의 SQL Editor 에 순서대로 실행하거나, Supabase CLI 를 쓰면 `supabase db push` 로 적용한다.
