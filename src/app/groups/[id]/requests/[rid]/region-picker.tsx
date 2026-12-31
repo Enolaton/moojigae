@@ -84,7 +84,7 @@ export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
               {searching ? "찾는 중…" : "검색"}
             </button>
           </div>
-          {searchError && <p role="alert" className="mt-1 text-sm text-red-600">{searchError}</p>}
+          {searchError && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{searchError}</p>}
           {results && results.length === 0 && !searchError && (
             <p className="mt-1 text-sm text-zinc-500">검색 결과가 없어요. 다른 이름으로 찾아 보세요.</p>
           )}

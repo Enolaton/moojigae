@@ -24,7 +24,7 @@ export function GroupForm({ savedLikes, savedDislikes }: { savedLikes: string[];
           placeholder="예: 주말 나들이"
           className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
         />
-        {errors.name && <p role="alert" className="mt-1 text-sm text-red-600">{errors.name}</p>}
+        {errors.name && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.name}</p>}
       </div>
 
       <fieldset>
@@ -41,12 +41,12 @@ export function GroupForm({ savedLikes, savedDislikes }: { savedLikes: string[];
             </label>
           ))}
         </div>
-        {errors.type && <p role="alert" className="mt-1 text-sm text-red-600">{errors.type}</p>}
+        {errors.type && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.type}</p>}
       </fieldset>
 
       <PreferencePicker savedLikes={savedLikes} savedDislikes={savedDislikes} />
 
-      {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
+      {errors.form && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{errors.form}</p>}
       <p className="text-xs text-zinc-500">
         &lsquo;그룹 만들기&rsquo;를 누르면 닉네임·연령대·취향 태그가 이 그룹의 멤버에게 보이는 것에 동의한 것으로 봅니다. 집·회사 동네와 성별은 보이지 않아요.
       </p>

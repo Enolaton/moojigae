@@ -20,7 +20,7 @@ export function CodeForm() {
         placeholder="예: 3F9A1C7B2D"
         className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 font-mono uppercase tracking-wider dark:border-zinc-700"
       />
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
       <button
         type="submit"
         disabled={pending}

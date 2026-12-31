@@ -4,10 +4,10 @@ import { useActionState, useState } from "react";
 import type { PublicMember } from "@/lib/groups";
 import { MAX_PURPOSES, PURPOSES } from "@/lib/outings";
 import { BUDGET_BANDS } from "@/lib/profile";
+import { hourSelectOptions } from "@/lib/time-window";
 import { createRequest, type RequestFormState } from "../actions";
 
 const initial: RequestFormState = { errors: {}, values: {} };
-const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 const field = "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
 const chip =
   "cursor-pointer rounded-lg border border-zinc-300 px-3 py-3 text-center text-sm has-[:checked]:border-(--primary) has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700";
@@ -40,13 +40,29 @@ export function RequestForm({
   const [purposes, setPurposes] = useState<string[]>(() => list("purposes"));
   const [date, setDate] = useState(() => str("target_date"));
   const [startHour, setStartHour] = useState(() => str("start_hour"));
+  const [endHour, setEndHour] = useState(() => str("end_hour"));
+  const isToday = date === minDate;
   // 오늘이면 지금 '시' 이후만, 종료는 시작보다 늦은 시각만 고를 수 있다.
-  const firstHour = date === minDate ? nowHour + 1 : 0;
-  const startOptions = range(firstHour, 23);
-  const endOptions = range(Math.max(firstHour, startHour === "" ? 1 : Number(startHour) + 1, 1), 24);
+  const {
+    startHour: effectiveStartHour,
+    endHour: effectiveEndHour,
+    startOptions,
+    endOptions,
+  } = hourSelectOptions(isToday, nowHour, startHour, endHour);
+  const handleDateChange = (nextDate: string) => {
+    const next = hourSelectOptions(nextDate === minDate, nowHour, startHour, endHour);
+    setDate(nextDate);
+    setStartHour(next.startHour);
+    setEndHour(next.endHour);
+  };
+  const handleStartHourChange = (nextStartHour: string) => {
+    const next = hourSelectOptions(isToday, nowHour, nextStartHour, endHour);
+    setStartHour(next.startHour);
+    setEndHour(next.endHour);
+  };
   const err = (k: string) =>
     errors[k] ? (
-      <p role="alert" className="mt-1 text-sm text-red-600">
+      <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
         {errors[k]}
       </p>
     ) : null;
@@ -57,7 +73,7 @@ export function RequestForm({
 
       <div>
         <label htmlFor="target_date" className="mb-1 block text-sm font-medium">날짜 *</label>
-        <input id="target_date" name="target_date" type="date" required min={minDate} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+        <input id="target_date" name="target_date" type="date" required min={minDate} max={maxDate} value={date} onChange={(e) => handleDateChange(e.target.value)} className={field} />
         {err("target_date")}
       </div>
 
@@ -69,8 +85,8 @@ export function RequestForm({
             <select
               id="start_hour"
               name="start_hour"
-              value={startHour}
-              onChange={(e) => setStartHour(e.target.value)}
+              value={effectiveStartHour}
+              onChange={(e) => handleStartHourChange(e.target.value)}
               className={field}
             >
               <option value="">미정</option>
@@ -82,7 +98,13 @@ export function RequestForm({
           </div>
           <div>
             <label htmlFor="end_hour" className="mb-1 block text-xs text-zinc-500">종료</label>
-            <select id="end_hour" name="end_hour" defaultValue={str("end_hour")} key={`end-${startHour}-${date === minDate}`} className={field}>
+            <select
+              id="end_hour"
+              name="end_hour"
+              value={effectiveEndHour}
+              onChange={(e) => setEndHour(e.target.value)}
+              className={field}
+            >
               <option value="">미정</option>
               {endOptions.map((h) => (
                 <option key={h} value={h}>{h === 24 ? "24시(자정)" : `${h}시`}</option>
@@ -158,7 +180,7 @@ export function RequestForm({
         </div>
       </fieldset>
 
-      {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
+      {errors.form && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{errors.form}</p>}
       <button
         type="submit"
         disabled={pending}

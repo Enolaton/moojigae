@@ -34,7 +34,7 @@ export function ConditionForm({
   const str = (k: keyof ConditionDefaults) => (typeof values[k] === "string" ? (values[k] as string) : defaults[k]);
   const err = (k: string) =>
     errors[k] ? (
-      <p role="alert" className="mt-1 text-sm text-red-600">
+      <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
         {errors[k]}
       </p>
     ) : null;
@@ -98,7 +98,7 @@ export function ConditionForm({
         {err("travel_tolerance")}
       </fieldset>
 
-      {errors.form && <p role="alert" className="text-sm text-red-600">{errors.form}</p>}
+      {errors.form && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{errors.form}</p>}
       <button
         type="submit"
         disabled={pending}
