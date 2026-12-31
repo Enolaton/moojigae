@@ -17,7 +17,7 @@ const ERRORS: Record<string, string> = {
 // 제공자별 버튼 색. 각 서비스의 브랜드 가이드에 맞는지는 배포 전에 확인한다.
 const STYLE: Record<string, string> = {
   kakao: "bg-[#FEE500] text-[#191919]",
-  google: "border border-zinc-300 bg-white text-zinc-800",
+  google: "border border-zinc-300 bg-white text-zinc-800 dark:border-[#8E918F] dark:bg-[#131314] dark:text-[#E3E3E3]",
 };
 
 // searchParams 는 요청 시점 값이라 Suspense 안에서 읽는다.
@@ -28,7 +28,7 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
 
   return (
     <>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex w-full flex-col gap-2">
         {SOCIAL_PROVIDERS.map((p) => (
           <form key={p.id} action={signInWithProvider}>

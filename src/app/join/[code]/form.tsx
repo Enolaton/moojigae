@@ -11,7 +11,7 @@ export function JoinForm({ code, savedLikes, savedDislikes }: { code: string; sa
     <form action={action} className="flex w-full flex-col gap-4">
       <input type="hidden" name="code" value={code} />
       <PreferencePicker savedLikes={savedLikes} savedDislikes={savedDislikes} />
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
       <p className="text-xs text-zinc-500">
         &lsquo;그룹에 참여하기&rsquo;를 누르면 닉네임·연령대·취향 태그가 이 그룹의 멤버에게 보이는 것에 동의한 것으로 봅니다.
       </p>

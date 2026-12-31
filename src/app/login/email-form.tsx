@@ -12,7 +12,7 @@ const initial: AuthFormState = {};
 function Messages({ state }: { state: AuthFormState }) {
   return (
     <>
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
       {state.notice && <p role="status" className="text-sm text-emerald-600">{state.notice}</p>}
     </>
   );

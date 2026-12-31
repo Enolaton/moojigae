@@ -81,3 +81,29 @@ export function parseHours(
 export function nowHourKst(now: Date = new Date()): number {
   return new Date(now.getTime() + 9 * 60 * 60 * 1000).getUTCHours();
 }
+
+const hourRange = (from: number, to: number): number[] =>
+  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+
+/**
+ * 시각 선택 폼의 시작·종료 선택지와 유효한 시작·종료 시각을 계산한다.
+ * 오늘이면 지금 '시'(nowHour) 이후만 고를 수 있고, startHour·endHour가 선택지 범위를 벗어나면 ""(미정)로 정리한다.
+ */
+export function hourSelectOptions(
+  isToday: boolean,
+  nowHour: number,
+  startHour: string,
+  endHour: string = "",
+): { startHour: string; endHour: string; startOptions: number[]; endOptions: number[] } {
+  const firstHour = isToday ? nowHour + 1 : 0;
+  const startOptions = hourRange(firstHour, 23);
+  const parsedStart = /^\d{1,2}$/.test(startHour) ? Number(startHour) : Number.NaN;
+  const validStart = Number.isInteger(parsedStart) && parsedStart >= firstHour && parsedStart <= 23;
+  const effectiveStartHour = validStart ? String(parsedStart) : "";
+  const endFrom = Math.max(firstHour, validStart ? parsedStart + 1 : 1, 1);
+  const endOptions = hourRange(endFrom, 24);
+  const parsedEnd = /^\d{1,2}$/.test(endHour) ? Number(endHour) : Number.NaN;
+  const validEnd = Number.isInteger(parsedEnd) && parsedEnd >= endFrom && parsedEnd <= 24;
+  const effectiveEndHour = validEnd ? String(parsedEnd) : "";
+  return { startHour: effectiveStartHour, endHour: effectiveEndHour, startOptions, endOptions };
+}
