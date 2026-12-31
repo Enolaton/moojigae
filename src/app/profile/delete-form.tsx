@@ -16,7 +16,7 @@ export function DeleteForm() {
       </label>
       <input id="confirm" name="confirm" autoComplete="off" className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700" />
       {state.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
-      <button type="submit" disabled={pending} className="rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 disabled:opacity-60 dark:border-red-400 dark:text-red-400">
         {pending ? "처리 중…" : "회원 탈퇴"}
       </button>
     </form>

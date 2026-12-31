@@ -26,7 +26,7 @@ export function OnboardingForm({
   const arr = (k: string) => (Array.isArray(values[k]) ? (values[k] as string[]) : []);
   const err = (k: string) =>
     errors[k] ? (
-      <p role="alert" className="mt-1 text-sm text-red-600">
+      <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
         {errors[k]}
       </p>
     ) : null;
