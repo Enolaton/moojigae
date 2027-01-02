@@ -31,12 +31,12 @@ export function ConfirmCardButton({
         type="submit"
         disabled={pending}
         aria-label={`${name}: 여기로 정하기`}
-        className="rounded-md border border-zinc-300 px-2 py-1 text-xs active:scale-[0.98] disabled:opacity-60 dark:border-zinc-700"
+        className="btn-primary min-h-[44px] shrink-0 rounded-lg px-3 py-2 text-xs font-semibold active:scale-[0.98] disabled:opacity-60"
       >
         {pending ? "정하는 중…" : label}
       </button>
       {state.error && (
-        <span role="alert" className="ml-2 text-xs text-red-600 dark:text-red-400">
+        <span role="alert" className="ml-2 text-xs text-danger">
           {state.error}
         </span>
       )}
@@ -51,11 +51,11 @@ export function CancelItemButton({ groupId, requestId }: { groupId: string; requ
     <form action={action} className="mt-3">
       <input type="hidden" name="group_id" value={groupId} />
       <input type="hidden" name="request_id" value={requestId} />
-      <button type="submit" disabled={pending} className="link-tap text-xs text-zinc-500 underline disabled:opacity-60">
+      <button type="submit" disabled={pending} className="link-tap text-xs text-ink-muted underline underline-offset-3 hover:text-ink-primary disabled:opacity-60">
         {pending ? "취소하는 중…" : "이 항목 취소하기"}
       </button>
       {state.error && (
-        <span role="alert" className="ml-2 text-xs text-red-600 dark:text-red-400">
+        <span role="alert" className="ml-2 text-xs text-danger">
           {state.error}
         </span>
       )}
@@ -70,28 +70,28 @@ export function CancelItemButton({ groupId, requestId }: { groupId: string; requ
 export function ReselectForm({ groupId, requestId, itemId, deadlineMax, until }: { groupId: string; requestId: string; itemId: string; deadlineMax: number; until: string | null }) {
   const [state, action, pending] = useActionState<ItemActionState, FormData>(reselectItemAction, {});
   return (
-    <form action={action} className="mt-3 flex flex-col gap-2 rounded-lg border border-zinc-200 px-3 py-3 dark:border-zinc-800">
+    <form action={action} className="mt-3 flex flex-col gap-2.5 rounded-lg border border-border-subtle bg-surface-subtle p-3.5">
       <input type="hidden" name="group_id" value={groupId} />
       <input type="hidden" name="request_id" value={requestId} />
       <input type="hidden" name="item_id" value={itemId} />
-      <p className="text-xs text-zinc-500">지금까지의 반응은 그대로 두고 새 카드 10장을 더 받아요. 모임이 좋아한 종류가 앞에 와요.</p>
+      <p className="text-xs text-ink-muted">지금까지의 반응은 그대로 두고 새 카드 10장을 더 받아요. 모임이 좋아한 종류가 앞에 와요.</p>
       <DeadlineField max={deadlineMax} until={until} />
       <div>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm active:scale-[0.98] disabled:opacity-60 dark:border-zinc-700"
+          className="btn-secondary min-h-[44px] rounded-lg px-3.5 py-2 text-sm font-semibold active:scale-[0.98] disabled:opacity-60"
         >
           {pending ? "새 카드를 받는 중…" : "다시 선택"}
         </button>
       </div>
       {pending && (
-        <p role="status" className="text-xs text-zinc-500">
+        <p role="status" className="text-xs text-ink-muted">
           후보 카드를 만드는 중이에요. 잠시만 기다려 주세요.
         </p>
       )}
       {state.error && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="text-xs text-danger">
           {state.error}
         </p>
       )}

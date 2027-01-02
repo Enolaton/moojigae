@@ -22,11 +22,11 @@ export function ShareButton({ recommendationId }: { recommendationId: string }) 
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <button type="button" onClick={share} className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700">
+    <div className="flex flex-col items-end gap-1">
+      <button type="button" onClick={share} className="btn-secondary min-h-[44px] rounded-lg px-3.5 py-2 text-[0.8125rem] font-semibold">
         결과 링크 공유
       </button>
-      {msg && <p className="break-all text-xs text-zinc-500">{msg}</p>}
+      {msg && <p className="break-all text-xs text-ink-muted">{msg}</p>}
     </div>
   );
 }
