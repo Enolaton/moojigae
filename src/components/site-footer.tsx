@@ -2,29 +2,29 @@ import Link from "next/link";
 import { DONG_ATTRIBUTION } from "@/lib/dongs";
 import { CONTACT_EMAIL, SERVICE_NAME } from "@/lib/site";
 
-const link = "underline underline-offset-2";
-const navLink = "link-tap underline underline-offset-2";
+const link = "underline underline-offset-2 transition-colors hover:text-ink-primary";
+const navLink = "link-tap underline underline-offset-3 transition-colors hover:text-ink-primary";
 
 /** 모든 화면 맨 아래에 두는 공통 푸터. 데이터 출처 고지, 개인정보처리방침, 문의처를 담는다. */
 export function SiteFooter() {
   const [sgis, admdong, license] = DONG_ATTRIBUTION.links;
   return (
-    <footer className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 text-xs leading-relaxed text-zinc-500">
-      <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800 md:flex md:gap-10">
-        <div className="md:w-48 md:shrink-0">
-          <p className="font-medium text-zinc-600 dark:text-zinc-400">{SERVICE_NAME}</p>
+    <footer className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-5 text-xs leading-relaxed text-ink-muted md:px-6 md:pb-14">
+      <div className="border-t border-border-subtle pt-5 md:flex md:gap-10">
+        <div className="md:w-44 md:shrink-0">
+          <p className="font-semibold text-ink-secondary">{SERVICE_NAME}</p>
           <nav className="mt-1 flex flex-wrap gap-x-3" aria-label="서비스 정보">
             <Link href="/privacy" className={navLink}>개인정보처리방침</Link>
             {CONTACT_EMAIL ? (
               <a href={`mailto:${CONTACT_EMAIL}`} className={navLink}>문의하기</a>
             ) : (
-              <span>문의 이메일 준비 중</span>
+              <span className="inline-flex min-h-11 items-center">문의 이메일 준비 중</span>
             )}
           </nav>
         </div>
         <section className="mt-3 md:mt-0" aria-label="데이터 출처">
-          <h2 className="font-medium text-zinc-600 dark:text-zinc-400">데이터 출처</h2>
-          <ul className="mt-1 list-disc space-y-1 pl-4">
+          <h2 className="font-semibold text-ink-secondary">데이터 출처</h2>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
             <li>
               날씨·혼잡도·카드 소비 등 실시간 도시데이터와 문화행사: 서울 열린데이터광장(
               <a href="https://data.seoul.go.kr" target="_blank" rel="noopener noreferrer" className={link}>data.seoul.go.kr</a>)
