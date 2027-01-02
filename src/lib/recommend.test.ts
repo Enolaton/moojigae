@@ -231,6 +231,45 @@ test("비선호가 뚜렷한 장소는 한 명만 싫어해도 제외한다", ()
   assert.equal(r.excluded.dislike, 1);
 });
 
+test("취향 어울림: 쇼핑은 편의점·슈퍼·미용서비스를 빼고 의류·패션잡화·화장품·백화점만 본다", () => {
+  // P03 재현: 잠실새내역처럼 편의점·할인점/슈퍼마켓·미용서비스만 있는 역세권은 쇼핑 장소가 아니다.
+  const station = place({
+    id: 1,
+    cmrcl_by_category: [
+      { lrg: "음식·음료", mid: "한식", cnt: 500 },
+      { lrg: "유통", mid: "편의점", cnt: 256 },
+      { lrg: "유통", mid: "할인점/슈퍼마켓", cnt: 245 },
+      { lrg: "패션·뷰티", mid: "미용서비스", cnt: 14 },
+    ],
+  });
+  assert.equal(affinity("쇼핑", station), 0);
+  // 의복·패션잡화·화장품 비중이 5% 이상이면 뚜렷한 쇼핑 상권(1.0)이다.
+  const fashionHub = place({
+    id: 2,
+    cmrcl_by_category: [
+      { lrg: "음식·음료", mid: "기타요식", cnt: 900 },
+      { lrg: "패션·뷰티", mid: "의복/의류", cnt: 35 },
+      { lrg: "패션·뷰티", mid: "패션/잡화", cnt: 20 },
+      { lrg: "패션·뷰티", mid: "화장품", cnt: 5 },
+    ],
+  });
+  assert.equal(affinity("쇼핑", fashionHub), 1);
+  // 쇼핑 비선호 1명이 있는 4인 가족(P03 조건)에서 편의점 위주 역세권은 쇼핑 감점을 받지 않고, 실제 패션 상권만 감점된다.
+  const family = [
+    person({ id: "a", age_band: "40", likes: ["공원·산책", "맛집"], dislikes: ["쇼핑"], mood: "calm" }),
+    person({ id: "b", age_band: "40", likes: ["맛집"], mood: "calm" }),
+    person({ id: "c", age_band: "60", likes: ["공원·산책"], mood: "calm" }),
+    person({ id: "d", age_band: "10", likes: ["액티비티"], mood: "lively" }),
+  ];
+  const noDislike = family.map((m) => ({ ...m, dislikes: [] }));
+  const stationNoDislike = scorePlaces(base([station], noDislike, { groupType: "family", purposes: ["walk", "meal"] })).ranked[0].parts.P;
+  const stationWithDislike = scorePlaces(base([station], family, { groupType: "family", purposes: ["walk", "meal"] })).ranked[0].parts.P;
+  assert.equal(stationWithDislike, stationNoDislike);
+  const hubNoDislike = scorePlaces(base([fashionHub], noDislike, { groupType: "family", purposes: ["walk", "meal"] })).ranked[0].parts.P as number;
+  const hubWithDislike = scorePlaces(base([fashionHub], family, { groupType: "family", purposes: ["walk", "meal"] })).ranked[0].parts.P as number;
+  assert.ok(hubWithDislike < hubNoDislike, `${hubWithDislike} < ${hubNoDislike}`);
+});
+
 test("결제 비중으로 어림하는 비선호(쇼핑 등)는 번화가를 후보에서 빼지 않고 점수만 깎는다", () => {
   // 쇼핑 업종 결제가 몰린 번화가는 쇼핑 어울림이 1.0 이어도 후보에 남는다
   const busy = place({ id: 1, cmrcl_by_category: [{ lrg: "유통", mid: "백화점", cnt: 100 }, { lrg: "음식", mid: "한식", cnt: 50 }] });
