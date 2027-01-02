@@ -72,7 +72,7 @@ export function LeaveGroupButton({
         ref={triggerRef}
         type="button"
         onClick={openDialog}
-        className="link-tap text-sm text-zinc-500 underline"
+        className="link-tap rounded-md text-sm text-ink-muted underline underline-offset-3 transition-colors hover:text-ink-primary"
       >
         그룹 나가기
       </button>
@@ -92,12 +92,12 @@ export function LeaveGroupButton({
             dialogRef.current.close();
           }
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-zinc-300 bg-white p-5 text-left text-zinc-900 shadow-lg backdrop:bg-black/50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border-strong bg-surface p-5 text-left text-ink-primary shadow-lg backdrop:bg-black/50"
       >
-        <h2 id={titleId} className="text-base font-semibold">
+        <h2 id={titleId} className="text-base font-bold text-ink-primary">
           그룹에서 나갈까요?
         </h2>
-        <div id={descId} className="mt-2 space-y-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+        <div id={descId} className="mt-2 space-y-2 text-sm leading-relaxed text-ink-secondary">
           <p className="break-words">
             ‘{groupName}’ 그룹에서 나가면 되돌릴 수 없어요.
           </p>
@@ -120,7 +120,7 @@ export function LeaveGroupButton({
           className="mt-5 flex flex-col gap-3"
         >
           {errorMessage && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger">
               {errorMessage}
             </p>
           )}
@@ -130,13 +130,13 @@ export function LeaveGroupButton({
               type="button"
               disabled={pending}
               onClick={closeDialog}
-              className="min-h-11 flex-1 rounded-lg border border-zinc-300 px-4 py-3 font-semibold disabled:opacity-60 dark:border-zinc-700"
+              className="btn-secondary min-h-[44px] flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               취소
             </button>
             <PendingButton
               pendingText="나가는 중…"
-              className="min-h-11 flex-1 rounded-lg border border-red-600 px-4 py-3 font-semibold text-red-600 dark:border-red-400 dark:text-red-400"
+              className="min-h-[44px] flex-1 rounded-lg border border-danger bg-surface px-4 py-2.5 text-sm font-semibold text-danger hover:bg-danger-bg"
             >
               나가기
             </PendingButton>

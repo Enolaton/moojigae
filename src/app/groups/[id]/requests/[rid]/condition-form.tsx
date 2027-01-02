@@ -8,7 +8,7 @@ import { saveCondition, type RequestFormState } from "../actions";
 import { RegionPicker } from "./region-picker";
 
 const chip =
-  "cursor-pointer rounded-lg border border-zinc-300 px-2 py-3 text-center text-sm has-[:checked]:border-(--primary) has-[:checked]:bg-(--primary) has-[:checked]:text-(--on-primary) dark:border-zinc-700";
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-border-strong bg-surface px-3 py-2 text-center text-[0.8125rem] font-semibold text-ink-secondary transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent";
 
 export interface ConditionDefaults {
   start_label: string;
@@ -34,7 +34,7 @@ export function ConditionForm({
   const str = (k: keyof ConditionDefaults) => (typeof values[k] === "string" ? (values[k] as string) : defaults[k]);
   const err = (k: string) =>
     errors[k] ? (
-      <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+      <p role="alert" className="mt-1.5 text-sm font-medium text-danger">
         {errors[k]}
       </p>
     ) : null;
@@ -56,23 +56,31 @@ export function ConditionForm({
       <input type="hidden" name="start_lng" value={picked ? String(picked.lng) : ""} />
 
       <div>
-        <span className="mb-1 block text-sm font-medium">출발 지역 *</span>
+        <span className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-primary">
+          내 출발 지역 (비공개) *
+        </span>
         {picked ? (
-          <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800">
-            {picked.label}
-            <button type="button" onClick={() => setPicked(null)} className="ml-2 text-xs text-zinc-500 underline">
+          <div className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink-primary">
+            <span className="min-w-0 truncate font-semibold">{picked.label}</span>
+            <button
+              type="button"
+              onClick={() => setPicked(null)}
+              className="link-tap shrink-0 rounded-md text-[0.8125rem] text-ink-muted underline underline-offset-3 hover:text-ink-primary"
+            >
               바꾸기
             </button>
-          </p>
+          </div>
         ) : (
           <RegionPicker onPick={setPicked} />
         )}
-        <p className="mt-1 text-xs text-zinc-500">출발할 곳과 가까운 지하철역이나 동네를 고르면 돼요. 전국 어디든 괜찮아요. 정확한 주소는 저장하지 않고, 다른 멤버에게도 보이지 않아요.</p>
+        <p className="mt-1.5 text-xs text-ink-muted">
+          출발할 곳과 가까운 지하철역이나 동네를 고르면 돼요. 전국 어디든 괜찮아요. 정확한 주소는 저장하지 않고, 본인만 열람(RLS)할 수 있으며 다른 멤버에게는 이동시간 계산에만 반영돼요.
+        </p>
         {err("start_label")}
       </div>
 
       <fieldset>
-        <legend className="mb-1 block text-sm font-medium">오늘의 기분 *</legend>
+        <legend className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-primary">오늘의 기분 *</legend>
         <div className="grid grid-cols-2 gap-2">
           {MOODS.map((m) => (
             <label key={m.value} className={chip}>
@@ -85,8 +93,10 @@ export function ConditionForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-1 block text-sm font-medium">오늘 이동은 얼마나 괜찮나요? *</legend>
-        <div className="grid grid-cols-3 gap-2">
+        <legend className="mb-1.5 block text-[0.8125rem] font-semibold text-ink-primary">
+          오늘 이동은 얼마나 괜찮나요? *
+        </legend>
+        <div className="grid grid-cols-3 gap-2 tabular-nums">
           {TOLERANCES.map((t) => (
             <label key={t.value} className={chip}>
               <input type="radio" name="travel_tolerance" value={t.value} required defaultChecked={str("travel_tolerance") === t.value} className="sr-only" />
@@ -94,20 +104,26 @@ export function ConditionForm({
             </label>
           ))}
         </div>
-        <p className="mt-1 text-xs text-zinc-500">적게: 한 방향 20분 이내 · 보통: 45분 이내가 좋아요 · 상관없어요: 거리 제한 없이 골라요.</p>
+        <p className="mt-1.5 text-xs text-ink-muted">
+          적게: 한 방향 20분 이내 · 보통: 45분 이내가 좋아요 · 상관없어요: 거리 제한 없이 골라요.
+        </p>
         {err("travel_tolerance")}
       </fieldset>
 
-      {errors.form && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{errors.form}</p>}
+      {errors.form && (
+        <p role="alert" className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger">
+          {errors.form}
+        </p>
+      )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg btn-primary px-4 py-3 font-semibold"
+        className="btn-primary min-h-[44px] w-full rounded-lg px-4 py-2.5 text-[0.9375rem] font-semibold"
       >
-        {pending ? "저장 중…" : saved ? "조건 수정하기" : "조건 입력 완료"}
+        {pending ? "저장 중…" : saved ? "조건 수정 저장하기" : "조건 입력 완료"}
       </button>
       {pending && (
-        <p role="status" className="text-center text-xs text-zinc-500">
+        <p role="status" className="rounded-lg bg-surface-subtle px-3 py-2 text-center text-xs text-ink-muted">
           마지막 입력이면 추천을 계산해요. 10~20초 걸려요.
         </p>
       )}
