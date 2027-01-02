@@ -238,3 +238,6 @@ next-env.d.ts
 .env.*.local
 /supabase/.temp/
 /supabase/.branches/
+
+# 에이전트 세션 교대용 로컬 인수인계 메모 (커밋 제외)
+/HANDOFF.md
