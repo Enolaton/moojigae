@@ -17,8 +17,8 @@ export interface DeckCardView {
 
 const BUTTONS: { value: Reaction; label: string; cls: string }[] = [
   { value: "like", label: "좋아요", cls: "react-like" },
-  { value: "dislike", label: "싫어요", cls: "border-zinc-300 dark:border-zinc-700" },
-  { value: "hold", label: "보류", cls: "border-zinc-300 dark:border-zinc-700" },
+  { value: "dislike", label: "싫어요", cls: "btn-secondary" },
+  { value: "hold", label: "보류", cls: "btn-secondary" },
 ];
 
 const REACTION_LABEL: Record<Reaction, string> = { like: "좋아요", dislike: "싫어요", hold: "보류" };
@@ -97,53 +97,55 @@ export function CardDeck({ cards, initial, kind }: { cards: DeckCardView[]; init
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <p className="text-xs text-zinc-500" aria-live="polite">
+      <p className="text-xs tabular-nums text-ink-muted" aria-live="polite">
         내 반응 {done}/{cards.length}장
       </p>
       {current ? (
-        <div className="rounded-lg border border-zinc-300 px-4 py-4 dark:border-zinc-700">
-          <p className="text-xs text-zinc-500">{reviewing && reactions[current.id] === "hold" ? "보류했던 카드" : `${done + 1}번째 카드`}</p>
-          <p className="mt-1 text-lg font-medium">{current.name}</p>
-          <CategoryLabel label={current.label} />
-          {current.address && <p className="text-xs text-zinc-500">{current.address}</p>}
+        <div className="flex flex-col gap-2 rounded-xl border border-border-strong bg-surface-elevated p-4">
+          <p className="text-xs tabular-nums text-ink-muted">{reviewing && reactions[current.id] === "hold" ? "보류했던 카드" : `${done + 1}번째 카드`}</p>
+          <p className="text-[1.0625rem] font-bold tracking-tight text-ink-primary">{current.name}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-muted">
+            <CategoryLabel label={current.label} />
+            {current.address && <span>{current.address}</span>}
+          </div>
           {current.url && (
-            <a href={current.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs underline">
+            <a href={current.url} target="_blank" rel="noopener noreferrer" className="link-tap self-start text-xs text-ink-muted underline underline-offset-3 hover:text-ink-primary">
               카카오맵에서 보기
             </a>
           )}
-          <div className="mt-3 flex gap-2">
+          <div className="mt-1 grid grid-cols-3 gap-2">
             {BUTTONS.map((b) => (
               <button
                 key={b.value}
                 type="button"
                 onClick={() => react(current, b.value)}
-                className={`min-h-12 flex-1 rounded-lg border px-3 py-2 text-sm active:scale-[0.98] ${b.cls}`}
+                className={`min-h-[44px] rounded-lg border px-3 py-2 text-[0.8125rem] font-semibold active:scale-[0.98] ${b.cls}`}
               >
                 {b.label}
               </button>
             ))}
           </div>
           {/* 행사 카드는 카카오 장소가 아니라 링크가 없고 정보도 카카오가 준 것이 아니다. */}
-          <p className="mt-2 text-xs text-zinc-500">{cardNoticeFor(kind, Boolean(current.url))}</p>
+          <p className="mt-0.5 text-xs text-ink-muted">{cardNoticeFor(kind, Boolean(current.url))}</p>
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-300 px-4 py-3 text-sm dark:border-zinc-700">
-          <p>모든 카드에 반응했어요.</p>
+        <div className="rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3 text-sm text-ink-primary">
+          <p className="font-medium">모든 카드에 반응했어요.</p>
           {holds.length > 0 && (
-            <button type="button" onClick={() => setReviewing(true)} className="inline-flex min-h-11 items-center text-xs underline">
+            <button type="button" onClick={() => setReviewing(true)} className="link-tap text-xs text-ink-muted underline underline-offset-3 hover:text-ink-primary">
               보류한 {holds.length}장 다시 보기
             </button>
           )}
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
-      <details className="text-xs text-zinc-500">
-        <summary className="flex min-h-11 cursor-pointer items-center">내 반응 보기</summary>
-        <ul className="mt-1 flex flex-col gap-0.5">
+      <details className="text-xs text-ink-muted">
+        <summary className="flex min-h-[44px] cursor-pointer items-center font-medium hover:text-ink-primary">내 반응 보기</summary>
+        <ul className="mt-1 flex flex-col gap-1">
           {cards.map((c) => (
             <li key={c.id}>
               {c.name} · {reactions[c.id] ? REACTION_LABEL[reactions[c.id]] : "아직"}

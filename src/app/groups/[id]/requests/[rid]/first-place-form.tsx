@@ -35,24 +35,38 @@ export function FirstPlaceForm({
       <input type="hidden" name="group_id" value={groupId} />
       <input type="hidden" name="request_id" value={requestId} />
       <input type="hidden" name="place_id" value={placeId} />
-      <fieldset className="flex flex-col gap-1">
+      <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">첫 장소</legend>
-        {candidates.map((c) => (
-          <label key={c.place_id} className="flex items-center gap-2 text-sm">
-            <input type="radio" name="place_preview" checked={placeId === c.place_id} onChange={() => setPlaceId(c.place_id)} />
-            {c.name}
-          </label>
-        ))}
+        {candidates.map((c) => {
+          const selected = placeId === c.place_id;
+          return (
+            <label
+              key={c.place_id}
+              className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium ${
+                selected ? "border-accent bg-accent-soft text-accent" : "border-border-strong bg-surface text-ink-primary hover:bg-surface-subtle"
+              }`}
+            >
+              <input
+                type="radio"
+                name="place_preview"
+                checked={selected}
+                onChange={() => setPlaceId(c.place_id)}
+                className="accent-[var(--color-accent)]"
+              />
+              {c.name}
+            </label>
+          );
+        })}
       </fieldset>
       {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       )}
       <button
         type="submit"
         disabled={pending || (changing && placeId === confirmedPlaceId)}
-        className="rounded-lg btn-primary px-4 py-3 font-semibold"
+        className="btn-primary min-h-[44px] rounded-lg px-4 py-2.5 text-sm font-semibold sm:self-start"
       >
         {pending ? "확정하는 중…" : changing ? "첫 장소 바꾸기" : "첫 장소 확정하기"}
       </button>

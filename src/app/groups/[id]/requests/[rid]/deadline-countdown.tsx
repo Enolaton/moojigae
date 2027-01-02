@@ -31,8 +31,14 @@ export function DeadlineCountdown({ itemId, deadlineAt }: { itemId: string; dead
   const at = new Date(end).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
   const label = remainingLabel(left);
   return (
-    <p className="text-xs text-zinc-500" suppressHydrationWarning>
-      {label ? `투표 마감까지 ${label} (${at})` : "투표가 마감됐어요. 결과를 확인하는 중이에요."}
+    <p className="text-xs tabular-nums text-ink-muted" suppressHydrationWarning>
+      {label ? (
+        <>
+          투표 마감까지 <strong className="font-mono text-ink-primary">{label}</strong> ({at})
+        </>
+      ) : (
+        "투표가 마감됐어요. 결과를 확인하는 중이에요."
+      )}
     </p>
   );
 }
