@@ -106,7 +106,7 @@ function GroupCard({
                       key={`${nickname}-${idx}`}
                       name={nickname}
                       size="sm"
-                      className="ring-2 ring-surface"
+                      className={isIdle ? "ring-2 ring-surface-subtle" : "ring-2 ring-surface"}
                     />
                   ))}
                 </div>

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { SkeletonBlock } from "@/components/ui-skeleton";
 import { DONG_ATTRIBUTION, dongList, findDong, sggList, sidoList, type DongTree } from "@/lib/dongs";
 import type { Region } from "@/lib/regions";
 import { searchStationsAction } from "../actions";
 
-const field = "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
-const tabOn = "btn-primary";
-const tabOff = "text-zinc-600 dark:text-zinc-400";
+const field =
+  "min-h-[44px] w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink-primary";
+const tabOn = "btn-primary font-semibold";
+const tabOff = "text-ink-secondary hover:text-ink-primary";
 
 /** 출발 지역 고르기. 기본은 지하철역 검색이고, '동네로 찾기'에서는 시·도 → 시·군·구 → 행정동을 차례로 고른다. */
 export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
@@ -50,11 +52,26 @@ export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
 
   return (
     <div>
-      <div role="tablist" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 text-sm dark:bg-zinc-800">
-        <button type="button" role="tab" aria-selected={mode === "station"} onClick={() => setMode("station")} className={`min-h-11 rounded-md py-2 ${mode === "station" ? tabOn : tabOff}`}>
+      <div
+        role="tablist"
+        className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-border-subtle bg-surface-subtle p-1 text-sm"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "station"}
+          onClick={() => setMode("station")}
+          className={`min-h-[44px] rounded-md py-2 ${mode === "station" ? tabOn : tabOff}`}
+        >
           지하철역
         </button>
-        <button type="button" role="tab" aria-selected={mode === "dong"} onClick={() => setMode("dong")} className={`min-h-11 rounded-md py-2 ${mode === "dong" ? tabOn : tabOff}`}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "dong"}
+          onClick={() => setMode("dong")}
+          className={`min-h-[44px] rounded-md py-2 ${mode === "dong" ? tabOn : tabOff}`}
+        >
           동네로 찾기
         </button>
       </div>
@@ -79,23 +96,27 @@ export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
               type="button"
               onClick={search}
               disabled={searching}
-              className="shrink-0 rounded-lg border border-zinc-300 px-4 py-2 text-sm disabled:opacity-60 dark:border-zinc-700"
+              className="btn-secondary min-h-[44px] shrink-0 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
             >
               {searching ? "찾는 중…" : "검색"}
             </button>
           </div>
-          {searchError && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{searchError}</p>}
+          {searchError && (
+            <p role="alert" className="mt-1.5 text-sm font-medium text-danger">
+              {searchError}
+            </p>
+          )}
           {results && results.length === 0 && !searchError && (
-            <p className="mt-1 text-sm text-zinc-500">검색 결과가 없어요. 다른 이름으로 찾아 보세요.</p>
+            <p className="mt-1.5 text-sm text-ink-muted">검색 결과가 없어요. 다른 이름으로 찾아 보세요.</p>
           )}
           {results && results.length > 0 && (
-            <ul className="mt-2 flex flex-col gap-1">
+            <ul className="mt-2 flex flex-col gap-1.5">
               {results.map((r) => (
                 <li key={r.label}>
                   <button
                     type="button"
                     onClick={() => onPick(r)}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-left text-sm dark:border-zinc-700"
+                    className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-left text-sm text-ink-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
                   >
                     {r.label}
                   </button>
@@ -108,7 +129,13 @@ export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
 
       {mode === "dong" && (
         <div className="flex flex-col gap-2">
-          {!tree && <p className="text-sm text-zinc-500">목록을 불러오는 중…</p>}
+          {!tree && (
+            <div role="status" aria-label="행정동 목록을 불러오는 중이에요" className="flex flex-col gap-2">
+              <span className="sr-only">행정동 목록을 불러오는 중이에요</span>
+              <SkeletonBlock className="h-11 w-full rounded-lg" />
+              <SkeletonBlock className="h-11 w-full rounded-lg" />
+            </div>
+          )}
           {tree && (
             <>
               <select
@@ -152,13 +179,18 @@ export function RegionPicker({ onPick }: { onPick: (r: Region) => void }) {
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>
-              <p className="text-xs text-zinc-500">행정동은 주민센터 기준 동 이름이에요.</p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ink-muted">행정동은 주민센터 기준 동 이름이에요.</p>
+              <p className="text-xs text-ink-muted">
                 {DONG_ATTRIBUTION.text}{" "}
                 {DONG_ATTRIBUTION.links.map((l, i) => (
                   <span key={l.href}>
                     {i > 0 && " · "}
-                    <a href={l.href} target="_blank" rel="noopener noreferrer" className="underline">
+                    <a
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-ink-primary"
+                    >
                       {l.label}
                     </a>
                   </span>

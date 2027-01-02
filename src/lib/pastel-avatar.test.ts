@@ -24,4 +24,13 @@ describe("pastel-avatar", () => {
     assert.equal(extractAvatarInitial("  bob kim"), "B");
     assert.equal(extractAvatarInitial("3번멤버"), "3");
   });
+
+  it("NFD 한글·결합 문자·ZWJ 이모지도 NFC 정규화와 그래핌 단위로 처리한다", () => {
+    const nfdHangul = "민지".normalize("NFD");
+    assert.equal(extractAvatarInitial(nfdHangul), "민");
+    assert.equal(pickAvatarTone(nfdHangul), pickAvatarTone("민지"));
+    assert.equal(extractAvatarInitial("e\u0301clair"), "é");
+    assert.equal(extractAvatarInitial("👨‍👩‍👧‍👦가족"), "👨‍👩‍👧‍👦");
+    assert.equal(extractAvatarInitial("👍🏽민지"), "👍🏽");
+  });
 });
