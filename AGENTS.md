@@ -61,7 +61,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **`.env.local` 필수 범위**: `src/proxy.ts`가 정적 자산을 제외한 모든 페이지 요청(`/`, `/login`, `/privacy` 등 공개 페이지 포함)에서 `src/lib/supabase/proxy.ts`를 거쳐 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 사용한다. 따라서 실제 웹 화면 구동·캡처는 `.env.local`이 유지되는 **기존 `dev` 기준 작업공간**에서 진행한다.
 - 기능별 추가 서버 키(`.env.example` 참고): 추천 계산·회원 탈퇴는 `SUPABASE_SERVICE_ROLE_KEY`, 이동시간·주변 장소 검색은 `KAKAO_REST_API_KEY`, 24시간 이후 날씨·미세먼지 예보는 `KMA_API_KEY`, 공공데이터 검증 스크립트(`scripts/check-citydata.mjs`)는 `.env`의 `SEOUL_API_KEY`가 필요하다.
 
-## 2. 작업공간 동기화·브랜치·`bot:moojigae` 연계 흐름
+## 2. 작업공간 동기화·브랜치·`개발1팀` 연계 흐름
 
 1. **작업 창구 및 브랜치 동기화(`.env.local` 유지)**:
    - 작업 창구는 항상 `.env.local`이 유지되는 `moojigae` 기존 `dev` 작업공간을 사용한다. 브랜치 구조는 `main` ← `dev` ← 작업 브랜치(`feature/*`, `fix/*`, `docs/*`, `chore/*`)이며, 기능·수정 PR은 `dev`를 대상으로 연다.
@@ -71,9 +71,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 3. **웹 화면 확인(UI 변경 시)**: `src/app/`·컴포넌트·스타일 등 화면이 바뀌는 작업은 개발 서버(`npm.cmd run dev`)를 띄운 뒤 Orca 내장 브라우저(`orca-cli`)로 **모바일·데스크톱** 두 크기에서 캡처해 확인한다. 모바일 확인에는 `orca browser set device --name "iPhone 15"` 또는 `orca browser viewport --width 390 --height 844 --scale 3 --mobile`을 쓰고, 데스크톱 확인 전 `orca browser viewport --reset`으로 원복한다. 확인하지 못한 범위가 있으면 사유를 보고하며 UI 변경의 자동 머지는 보류한다.
 4. **커밋 전 diff 검토**: 커밋하기 전에 코딩에 참여하지 않은 **새 `Gemini Neon` 워커**에게 이번 `git diff`만 읽기 전용으로 검토(심각한 문제 최대 3건)받는다. 타당한 지적만 기존 코딩 워커가 수정하고 검증 명령을 다시 통과시킨 뒤 커밋한다.
 5. **커밋·푸시·PR 제한**: 명시적인 지시가 없는 한 코딩·검토 워커는 `git commit`, `git push`, PR 생성을 수행하지 않고 작업트리에 변경분만 남긴다.
-6. **`bot:moojigae` 전용 봇 연계(A안)**:
-   - 구현, 필수 검증, 웹 화면 캡처(UI 변경 시), 독립 `Gemini Neon` diff 검토("심각한 문제 없음")를 모두 통과해 `dev` 대상 PR을 생성하면, 즉시 `orca orchestration send --to bot:moojigae --type handoff`로 PR 감시(`watch-pr`), CI 실패 자동 수정(최대 2회), 4절 안전장치 통과 시 `dev` 자동 Squash 머지를 인계한다.
-   - `bot:moojigae`가 CI 실패를 자동 수정할 때는 기존 `dev` 작업공간을 건드리지 않고 **별도 child worktree**에서 PR 브랜치를 체크아웃해 수정·푸시한다. (`lint`·`next typegen`·`tsc --noEmit`·`test`·`test:db`·`build`는 `.env.local` 없이 동작한다.)
+6. **`개발1팀` (`bot:7e53e98f-de9b-470a-9b4f-b982c019cdd0`) 전용 봇 연계(A안)**:
+   - 구현, 필수 검증, 웹 화면 캡처(UI 변경 시), 독립 `Gemini Neon` diff 검토("심각한 문제 없음")를 모두 통과해 `dev` 대상 PR을 생성하면, 즉시 `orca orchestration send --to bot:7e53e98f-de9b-470a-9b4f-b982c019cdd0 --type handoff`로 PR 감시(`watch-pr`), CI 실패 자동 수정(최대 2회), 4절 안전장치 통과 시 `dev` 자동 Squash 머지를 인계한다.
+   - `개발1팀`이 CI 실패를 자동 수정할 때는 기존 `dev` 작업공간을 건드리지 않고 **별도 child worktree**에서 PR 브랜치를 체크아웃해 수정·푸시한다. (`lint`·`next typegen`·`tsc --noEmit`·`test`·`test:db`·`build`는 `.env.local` 없이 동작한다.)
 
 ## 3. 디자인 시안 3개 보관 및 자율 구현
 

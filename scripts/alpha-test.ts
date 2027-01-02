@@ -90,7 +90,7 @@ const minutes = (a: { lat: number; lng: number }, b: { lat: number; lng: number 
 /** 혼잡도를 시나리오에 맞게 바꾼다: --hourly 면 시간별 추정, 기본은 요일·시간대 평균(cong.json), 없으면 그대로. */
 function withCongestion(x: PlaceInfo, p: Persona): PlaceInfo {
   if (hourly) {
-    const r = estimateCongestion(hourlyBy.get(x.id) ?? [], { dows: [...WHEN[p.when.day]], hours: [...HOURS[p.when.time]], asOf: "2026-12-08" });
+    const r = estimateCongestion(hourlyBy.get(x.id) ?? [], { dows: [...WHEN[p.when.day]], hours: [...HOURS[p.when.time]], asOf: date });
     return r ? { ...x, congest_lvl: r.level, congest_avg: r.avg } : { ...x, congest_lvl: null };
   }
   if (cong.length) return { ...x, congest_lvl: levelAt(x.id, p) ?? x.congest_lvl };

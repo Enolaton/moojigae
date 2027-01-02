@@ -11,10 +11,10 @@ export interface HourlyObs {
   idx: number;
 }
 
-/** 오래된 날의 비중이 절반이 되는 날 수. 데이터가 몇 주 안 쌓인 지금은 값을 검증할 수 없어 임시값이다. */
-export const HALF_LIFE_DAYS = 28;
-/** 관측이 적을 때 같은 시간대의 전체 평균 쪽으로 끌어당기는 세기(관측 하루의 비중과 같은 단위). */
-export const SHRINK_DAYS = 1;
+/** 오래된 날의 비중이 절반이 되는 날 수. 2027-01-02 4주치(29일) 백테스트 결과 28일→14일로 조정. */
+export const HALF_LIFE_DAYS = 14;
+/** 관측이 적을 때 같은 시간대의 전체 평균 쪽으로 끌어당기는 세기(관측 하루의 비중과 같은 단위). 2027-01-02 백테스트 결과 1→0.35로 조정. */
+export const SHRINK_DAYS = 0.35;
 
 export interface CongestionEstimate {
   /** 단계 번호 평균(0~3). 점수에는 이 값을 쓴다. */
