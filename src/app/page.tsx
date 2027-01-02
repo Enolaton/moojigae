@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { StatusBadge } from "@/components/status-badge";
+import { SkeletonBlock } from "@/components/ui-skeleton";
 import { parseCategoryLabel } from "@/lib/category-color";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
@@ -76,17 +78,27 @@ export default function Home() {
             </div>
 
             <div className={styles.actionsSlot}>
-              <Suspense fallback={<div className={styles.actionsFallback} aria-hidden="true" />}>
+              <Suspense
+                fallback={
+                  <div className={styles.actionsFallback} role="status" aria-label="계정 상태를 불러오는 중이에요">
+                    <span className="sr-only">계정 상태를 불러오는 중이에요</span>
+                    <SkeletonBlock className="h-12 w-full rounded-lg" />
+                  </div>
+                }
+              >
                 <Actions />
               </Suspense>
             </div>
           </div>
         </section>
 
-        {/* 진행 흐름 시각 예시 (데스크톱 960px+: 시안 B 3열 가로 흐름, 960px 미만: 기존 세로 흐름, 누를 수 없는 정적 셸) */}
+        {/* 진행 흐름 시각 예시 (데스크톱 960px+: 3열 가로 흐름, 960px 미만: 세로 흐름, 누를 수 없는 정적 셸) */}
         <aside className={styles.exampleBand} aria-label="성수동 모임 진행 예시">
           <div className={styles.exampleInner}>
-            <p className={styles.editorialCaption}>성수동으로 정해진 모임 예시</p>
+            <div className={styles.editorialCaption}>
+              <span>성수동으로 정해진 모임 예시</span>
+              <StatusBadge stage="course" />
+            </div>
 
             <ol className={styles.stageGrid}>
               <li className={`${styles.stageCol} ${styles.stagePrimary}`}>

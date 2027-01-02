@@ -32,7 +32,7 @@ export function LeftGroupNotice() {
   return (
     <p
       role="status"
-      className="w-full rounded-lg border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+      className="w-full rounded-xl border border-border-strong bg-surface-subtle px-4 py-3 text-sm font-medium text-ink-primary"
     >
       그룹에서 나갔어요.
     </p>

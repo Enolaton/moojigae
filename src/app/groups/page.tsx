@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PastelAvatar } from "@/components/pastel-avatar";
+import { StatusBadge } from "@/components/status-badge";
+import { SkeletonBlock, SkeletonCard } from "@/components/ui-skeleton";
 import { purposeLabel, type PublicMember } from "@/lib/groups";
 import {
   formatMemberNames,
-  formatOutingStatus,
   formatShortDate,
   partitionGroups,
   type GroupCardData,
   type GroupOutingSummary,
 } from "@/lib/group-list";
+import { resolveOutingStage } from "@/lib/outing-stage";
 import { todayKst } from "@/lib/outings";
 import { currentUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -25,48 +28,136 @@ interface RawGroupRow {
   outing_requests: GroupOutingSummary[] | null;
 }
 
-function GroupCard({ group, upcoming }: { group: GroupCardData; upcoming?: GroupOutingSummary }) {
+interface GroupListCardData extends GroupCardData {
+  memberNicknames: string[];
+}
+
+function confirmedPlaceName(outing: GroupOutingSummary): string | null {
+  if (outing.status !== "confirmed") return null;
+  const confirmedItems = outing.outing_items
+    .filter((item) => item.status === "confirmed" && Boolean(item.name?.trim()))
+    .sort((a, b) => a.position - b.position);
+  const firstPlace = confirmedItems.find((item) => item.kind === "place") ?? confirmedItems[0];
+  return firstPlace?.name?.trim() || null;
+}
+
+function GroupCard({
+  group,
+  upcoming,
+  today,
+}: {
+  group: GroupListCardData;
+  upcoming?: GroupOutingSummary;
+  today: string;
+}) {
   const isIdle = !upcoming;
+  const avatarNames = group.memberNicknames.slice(0, 3);
+  const totalCount = upcoming ? upcoming.request_participants.length : null;
+  const submittedCount = upcoming
+    ? upcoming.request_participants.filter((p) => Boolean(p.submitted_at)).length
+    : null;
+  const stageInfo = upcoming
+    ? resolveOutingStage({
+        status: upcoming.status,
+        submittedCount,
+        totalCount,
+        targetDate: upcoming.target_date,
+        today,
+      })
+    : null;
+  const placeName = upcoming ? confirmedPlaceName(upcoming) : null;
+
   return (
     <li>
       <Link
         href={`/groups/${group.id}`}
-        className={`flex h-full min-h-11 flex-col rounded-lg border px-4.5 pb-4 pt-4.5 transition-colors hover:opacity-100 ${
+        className={`flex h-full min-h-[44px] flex-col rounded-xl border p-4.5 transition-colors hover:opacity-100 ${
           isIdle
-            ? "border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:bg-zinc-900"
-            : "border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:hover:bg-zinc-900"
+            ? "border-border-subtle bg-surface-subtle hover:border-border-strong hover:bg-surface"
+            : "border-border-strong bg-surface hover:border-border-ink hover:bg-surface-elevated"
         }`}
       >
         <div className={upcoming ? "pb-3.5" : undefined}>
-          <div className="flex items-baseline justify-between gap-2 text-[0.8125rem] tabular-nums text-zinc-500">
+          <div className="flex items-center justify-between gap-2 text-[0.8125rem] tabular-nums text-ink-muted">
             <span>
               {purposeLabel(group.type)} · {group.memberCount}/{group.maxMembers}명
             </span>
             {group.isOwner && group.type !== "solo" && (
-              <span className="shrink-0 font-medium text-zinc-600 dark:text-zinc-300">만든 사람</span>
+              <span
+                className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold text-ink-secondary ${
+                  isIdle ? "border border-border-subtle bg-surface" : "bg-surface-subtle"
+                }`}
+              >
+                만든 사람
+              </span>
             )}
           </div>
-          <p className="mt-2 [overflow-wrap:anywhere] text-base font-bold leading-snug tracking-tight text-zinc-900 dark:text-zinc-100">
+
+          <p className="mt-2 [overflow-wrap:anywhere] text-base font-bold leading-snug tracking-tight text-ink-primary">
             {group.name}
           </p>
+
           {group.memberNames && (
-            <p className="mt-1.5 text-[0.8125rem] leading-snug text-zinc-600 dark:text-zinc-400">
-              {group.memberNames}
-            </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              {avatarNames.length > 0 && (
+                <div className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+                  {avatarNames.map((nickname, idx) => (
+                    <PastelAvatar
+                      key={`${nickname}-${idx}`}
+                      name={nickname}
+                      size="sm"
+                      className="ring-2 ring-surface"
+                    />
+                  ))}
+                </div>
+              )}
+              <p className="min-w-0 truncate text-[0.8125rem] leading-snug text-ink-secondary">
+                {group.memberNames}
+              </p>
+            </div>
           )}
         </div>
-        {upcoming && (
-          <div className="mt-auto flex items-baseline justify-between gap-2.5 border-t border-zinc-200 pt-3 text-[0.8125rem] tabular-nums dark:border-zinc-800">
-            <span className="shrink-0 font-semibold text-zinc-900 dark:text-zinc-100">
+
+        {upcoming && stageInfo && (
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-[0.8125rem] tabular-nums">
+            <span className="shrink-0 font-semibold text-ink-primary">
               {formatShortDate(upcoming.target_date)}
+              {placeName && <span className="font-medium text-ink-secondary"> · {placeName}</span>}
             </span>
-            <span className="text-right text-zinc-600 dark:text-zinc-400">
-              {formatOutingStatus(upcoming)}
-            </span>
+            <StatusBadge
+              stage={stageInfo.stage}
+              submittedCount={submittedCount}
+              totalCount={totalCount}
+            />
           </div>
         )}
       </Link>
     </li>
+  );
+}
+
+function GroupHeader({ subtitle }: { subtitle?: string }) {
+  return (
+    <div className="mb-6 flex flex-col gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-ink-primary">내 그룹</h1>
+        {subtitle && <p className="mt-1 text-sm text-ink-muted tabular-nums">{subtitle}</p>}
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Link
+          href="/join"
+          className="btn-secondary inline-flex min-h-[44px] w-full items-center justify-center rounded-lg px-4 py-2.5 text-[0.9375rem] font-semibold sm:w-auto"
+        >
+          코드로 입장하기
+        </Link>
+        <Link
+          href="/groups/new"
+          className="btn-primary inline-flex min-h-[44px] w-full items-center justify-center rounded-lg px-4.5 py-2.5 text-[0.9375rem] font-semibold sm:w-auto"
+        >
+          새 그룹 만들기
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -93,15 +184,7 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
   if (groupsError || !rawGroups) {
     return (
       <>
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">내 그룹</h1>
-          <Link
-            href="/groups/new"
-            className="btn-primary inline-flex min-h-11 w-full items-center justify-center rounded-lg px-4.5 py-2.5 text-[0.9375rem] font-semibold sm:w-auto"
-          >
-            새 그룹 만들기
-          </Link>
-        </div>
+        <GroupHeader />
         {leftToken && (
           <div className="mb-6">
             <LeftGroupNotice key={leftToken} />
@@ -109,7 +192,7 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
         )}
         <p
           role="alert"
-          className="rounded-lg border border-zinc-300 bg-zinc-50 px-4 py-4 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+          className="rounded-xl border border-danger/30 bg-danger-bg px-4 py-4 text-sm font-medium text-danger"
         >
           그룹 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
         </p>
@@ -122,22 +205,30 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
   if (rows.length === 0) {
     return (
       <>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">내 그룹</h1>
+        <GroupHeader subtitle="참여 중인 그룹이 아직 없어요." />
         {leftToken && (
-          <div className="mt-6">
+          <div className="mb-6">
             <LeftGroupNotice key={leftToken} />
           </div>
         )}
-        <div className="mt-5 flex flex-col items-center gap-4 rounded-lg border border-dashed border-zinc-300 px-5 py-9 text-center dark:border-zinc-700">
-          <p className="text-[0.9375rem] text-zinc-600 dark:text-zinc-400">
-            아직 속한 그룹이 없어요. 첫 그룹을 만들어 보세요.
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border-strong bg-surface px-5 py-10 text-center">
+          <p className="text-[0.9375rem] text-ink-secondary">
+            아직 속한 그룹이 없어요. 첫 그룹을 만들거나 초대 코드로 들어가 보세요.
           </p>
-          <Link
-            href="/groups/new"
-            className="btn-primary inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-[0.9375rem] font-semibold"
-          >
-            새 그룹 만들기
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href="/groups/new"
+              className="btn-primary inline-flex min-h-[44px] items-center justify-center rounded-lg px-5 py-2.5 text-[0.9375rem] font-semibold"
+            >
+              새 그룹 만들기
+            </Link>
+            <Link
+              href="/join"
+              className="btn-secondary inline-flex min-h-[44px] items-center justify-center rounded-lg px-5 py-2.5 text-[0.9375rem] font-semibold"
+            >
+              코드로 입장하기
+            </Link>
+          </div>
         </div>
       </>
     );
@@ -157,10 +248,11 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
     }),
   );
 
-  const cards: GroupCardData[] = rows.map((g, i) => {
+  const cards: GroupListCardData[] = rows.map((g, i) => {
     const members = memberLists[i];
+    const nicknames = members ? members.map((m) => m.nickname.trim()).filter(Boolean) : [];
     const memberCount = members ? members.length : (g.group_members?.length ?? 0);
-    const memberNames = members ? formatMemberNames(members.map((m) => m.nickname)) : "";
+    const memberNames = formatMemberNames(nicknames);
     return {
       id: g.id,
       name: g.name,
@@ -169,23 +261,20 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
       memberCount,
       isOwner: g.owner_id === userId,
       memberNames,
+      memberNicknames: nicknames,
       outings: g.outing_requests ?? [],
     };
   });
 
   const { active, idle } = partitionGroups(cards, today);
+  const subtitle =
+    active.length > 0
+      ? `총 ${cards.length}개 그룹 · 일정 진행 중 ${active.length}개`
+      : `총 ${cards.length}개 그룹`;
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">내 그룹</h1>
-        <Link
-          href="/groups/new"
-          className="btn-primary inline-flex min-h-11 w-full items-center justify-center rounded-lg px-4.5 py-2.5 text-[0.9375rem] font-semibold sm:w-auto"
-        >
-          새 그룹 만들기
-        </Link>
-      </div>
+      <GroupHeader subtitle={subtitle} />
 
       {leftToken && (
         <div className="mb-6">
@@ -195,25 +284,31 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
 
       {active.length > 0 && (
         <section aria-labelledby="groups-active">
-          <h2 id="groups-active" className="mb-3 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
-            일정이 진행 중인 그룹
-          </h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 id="groups-active" className="text-sm font-bold text-ink-secondary">
+              일정이 진행 중인 그룹
+            </h2>
+            <span className="text-xs font-medium text-ink-muted tabular-nums">{active.length}개</span>
+          </div>
+          <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             {active.map((g) => (
-              <GroupCard key={g.id} group={g} upcoming={g.upcoming} />
+              <GroupCard key={g.id} group={g} upcoming={g.upcoming} today={today} />
             ))}
           </ul>
         </section>
       )}
 
       {idle.length > 0 && (
-        <section className={active.length > 0 ? "mt-8" : undefined} aria-labelledby="groups-idle">
-          <h2 id="groups-idle" className="mb-3 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
-            예정된 일정이 없는 그룹
-          </h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
+        <section className={active.length > 0 ? "mt-9" : undefined} aria-labelledby="groups-idle">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 id="groups-idle" className="text-sm font-bold text-ink-secondary">
+              예정된 일정이 없는 그룹
+            </h2>
+            <span className="text-xs font-medium text-ink-muted tabular-nums">{idle.length}개</span>
+          </div>
+          <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             {idle.map((g) => (
-              <GroupCard key={g.id} group={g} />
+              <GroupCard key={g.id} group={g} today={today} />
             ))}
           </ul>
         </section>
@@ -222,25 +317,37 @@ async function GroupList({ searchParams }: { searchParams: PageProps<"/groups">[
   );
 }
 
+function GroupsFallback() {
+  return (
+    <div role="status" aria-label="그룹 목록을 불러오는 중이에요">
+      <span className="sr-only">그룹 목록을 불러오는 중이에요</span>
+      <div className="mb-6 flex flex-col gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">내 그룹</h1>
+          <SkeletonBlock className="mt-2 h-4 w-40" />
+        </div>
+        <SkeletonBlock className="h-11 w-full rounded-lg sm:w-36" />
+      </div>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <SkeletonCard lines={1} />
+        <SkeletonCard lines={1} />
+      </div>
+    </div>
+  );
+}
+
 export default function GroupsPage({ searchParams }: PageProps<"/groups">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-14 pt-9 [word-break:keep-all] md:px-6 md:pb-16 md:pt-12">
-      <div className="mb-3 flex items-center">
+    <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col px-4 pb-14 pt-6 [word-break:keep-all] md:px-6 md:pb-16 md:pt-8">
+      <div className="mb-2 flex items-center">
         <Link
           href="/"
-          className="link-tap rounded text-sm text-zinc-500 underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="link-tap rounded-md text-sm text-ink-muted underline underline-offset-3 transition-colors hover:text-ink-primary"
         >
           홈으로
         </Link>
       </div>
-      <Suspense
-        fallback={
-          <>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">내 그룹</h1>
-            <p className="mt-6 text-sm text-zinc-500">불러오는 중…</p>
-          </>
-        }
-      >
+      <Suspense fallback={<GroupsFallback />}>
         <GroupList searchParams={searchParams} />
       </Suspense>
     </main>
