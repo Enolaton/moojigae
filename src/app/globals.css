@@ -1,9 +1,41 @@
 @import "tailwindcss";
 
+@theme static {
+  --color-bg: #fffbf6;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f9f4ec;
+  --color-surface-elevated: #fffdfb;
+  --color-ink-primary: #382c28;
+  --color-ink-secondary: #5b4b45;
+  --color-ink-muted: #6e615b;
+  --color-border-subtle: #ece3d9;
+  --color-border-strong: #d1c2b4;
+  --color-border-ink: #6b574f;
+  --color-accent: #b3432b;
+  --color-accent-hover: #963520;
+  --color-accent-press: #7d2a19;
+  --color-accent-busy: #d7c5bc;
+  --color-accent-soft: #fcece7;
+  --color-on-accent: #ffffff;
+  --color-on-accent-busy: #382c28;
+  --color-like-bg: #e3f4ec;
+  --color-like-bg-hover: #c8ead9;
+  --color-like-fg: #12583d;
+  --color-like-border: #8acbb0;
+  --color-success: #166242;
+  --color-success-bg: #e3f5ec;
+  --color-warning: #864d0a;
+  --color-warning-bg: #fdf2ca;
+  --color-danger: #a62626;
+  --color-danger-bg: #fce8e8;
+  --color-info: #1a5180;
+  --color-info-bg: #e4f1fc;
+}
+
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: var(--color-bg);
+  --foreground: var(--color-ink-primary);
 }
 
 @theme inline {
@@ -16,8 +48,35 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-bg: #1a1513;
+    --color-surface: #241e1b;
+    --color-surface-subtle: #2c2420;
+    --color-surface-elevated: #29221e;
+    --color-ink-primary: #f3ece6;
+    --color-ink-secondary: #d4c5b9;
+    --color-ink-muted: #ae9c90;
+    --color-border-subtle: #372e29;
+    --color-border-strong: #53453e;
+    --color-border-ink: #8e7b70;
+    --color-accent: #f09579;
+    --color-accent-hover: #f7ad96;
+    --color-accent-press: #e28063;
+    --color-accent-busy: #563f36;
+    --color-accent-soft: #3d251e;
+    --color-on-accent: #24130d;
+    --color-on-accent-busy: #f3ece6;
+    --color-like-bg: #19382b;
+    --color-like-bg-hover: #214b3a;
+    --color-like-fg: #8ce0bc;
+    --color-like-border: #2c664f;
+    --color-success: #7ed8b2;
+    --color-success-bg: #1a362a;
+    --color-warning: #f4c868;
+    --color-warning-bg: #3b2e16;
+    --color-danger: #f49898;
+    --color-danger-bg: #3f2020;
+    --color-info: #8dc6f7;
+    --color-info-bg: #1c3146;
   }
 }
 
@@ -25,12 +84,15 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-pretendard), sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* Windows Chromium 다크모드에서 네이티브 드롭다운 목록 가독성 보강 및 날짜 아이콘 커서 */
 select option,
 select optgroup {
-  background-color: var(--background);
+  background-color: var(--color-surface);
   color: var(--foreground);
 }
 
@@ -70,12 +132,12 @@ button:disabled {
   cursor: progress;
 }
 
-/* 키보드로 이동할 때도 현재 위치가 보이게 한다. */
-button:focus-visible,
-a[class*="rounded-lg"]:focus-visible,
+/* 키보드로 이동할 때도 현재 위치가 선명하게 보이게 한다. */
+:where(a, button, input, select, textarea, summary):focus-visible,
 label[class*="cursor-pointer"]:has(:focus-visible) {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -91,65 +153,60 @@ label[class*="cursor-pointer"]:has(:focus-visible) {
   }
 }
 
-/* ── 디자인 토큰: 본문은 중립 회색 유지, 주 버튼·선택 상태는 파란색, 상단 7색 띠·분류 칩·좋아요 버튼에 색을 쓴다. ── */
+/* ── Warm Minimal Stationery 별칭·파스텔 토큰 (기존 미이전 화면 대비·호환 유지) ── */
 :root {
-  --topbar-bg: #f3f5fc;
-  --topbar-border: #dfe4f2;
-  --topbar-fg: #141726;
-  --topbar-muted: #505875;
+  --topbar-bg: var(--color-surface-elevated);
+  --topbar-border: var(--color-border-subtle);
+  --topbar-fg: var(--color-ink-primary);
+  --topbar-muted: var(--color-ink-muted);
 
-  --hue-1: #e45d42;
-  --hue-2: #d98218;
-  --hue-3: #4a932c;
-  --hue-4: #138a72;
-  --hue-5: #2368c9;
-  --hue-6: #6349d4;
-  --hue-7: #c73c76;
+  --hairline-1: #f4b99b;
+  --hairline-2: #f3da93;
+  --hairline-3: #a8dbc4;
+  --hairline-4: #a8d1ec;
 
-  --primary: #2438c4; /* >= 8.7:1 with #ffffff */
-  --primary-hover: #1b2ca3;
-  --primary-press: #142180;
-  --primary-busy: #bac4e0; /* >= 10.2:1 with #141726 */
-  --on-primary: #ffffff;
-  --on-primary-busy: #141726;
-  --like-bg: #e1f5ee;
-  --like-fg: #085041;
-  --like-border: #5dcaa5;
-  --like-bg-hover: #9fe1cb;
+  --cat-coral-bg: #fbe9e1;  --cat-coral-fg: #753018;
+  --cat-teal-bg: #e1f4ec;   --cat-teal-fg: #11543c;
+  --cat-green-bg: #e7f3de;  --cat-green-fg: #26510d;
+  --cat-sky-bg: #e2f0fb;    --cat-sky-fg: #184b73;
+  --cat-butter-bg: #fbf1ca; --cat-butter-fg: #61460a;
+
+  --primary: var(--color-accent);
+  --primary-hover: var(--color-accent-hover);
+  --primary-press: var(--color-accent-press);
+  --primary-busy: var(--color-accent-busy);
+  --on-primary: var(--color-on-accent);
+  --on-primary-busy: var(--color-on-accent-busy);
+  --like-bg: var(--color-like-bg);
+  --like-fg: var(--color-like-fg);
+  --like-border: var(--color-like-border);
+  --like-bg-hover: var(--color-like-bg-hover);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --topbar-bg: #131829;
-    --topbar-border: #262e47;
-    --topbar-fg: #f2f4fb;
-    --topbar-muted: #a6b0cc;
-
-    --primary: #8fa2ff; /* >= 7.6:1 with #0c0f19 */
-    --primary-hover: #a7b6ff;
-    --primary-press: #758bf8;
-    --primary-busy: #3e4a6e; /* >= 7.9:1 with #f2f4fb */
-    --on-primary: #0c0f19;
-    --on-primary-busy: #f2f4fb;
-    --like-bg: #085041;
-    --like-fg: #e1f5ee;
-    --like-border: #0f6e56;
-    --like-bg-hover: #0f6e56;
-    /* 보조 글자(text-zinc-500)는 어두운 배경(#0a0a0a)에서 대비가 4.1:1이라 권장 4.5:1에 못 미친다.
-       화면 곳곳(약 100곳)의 보조 글자를 한꺼번에 zinc-400(#a1a1aa, 약 7.7:1)으로 올린다. 이 색은 글자에만 쓰고 있다. */
-    --color-zinc-500: #a1a1aa;
+    --cat-coral-bg: #45261b;  --cat-coral-fg: #fbd3c2;
+    --cat-teal-bg: #19382c;   --cat-teal-fg: #bcecd8;
+    --cat-green-bg: #23381a;  --cat-green-fg: #cfe8b9;
+    --cat-sky-bg: #1d3244;    --cat-sky-fg: #c8e4fa;
+    --cat-butter-bg: #3d331b; --cat-butter-fg: #f8e6a6;
+    /* 기존 미이전 화면의 보조 글자(text-zinc-500)도 코코아 다크 배경 위에서 AA(6.0:1+)로 유지한다. */
+    --color-zinc-500: #ae9c90;
   }
 }
 
-/* 으뜸 버튼: 눌림(색이 진해짐)과 처리 중(옅은 색 + 글자 변경)을 색으로 보여 준다. 처리 중에는 글자도 바뀌므로 색만으로 전달하지 않는다. */
-/* 글자만 있는 링크·버튼도 손가락으로 누르기 쉽게 세로 44px 를 확보한다. */
+/* 글자만 있는 링크·버튼도 손가락으로 누르기 쉽게 최소 44px 터치 영역을 확보한다. */
 .link-tap {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  /* 좌우 여백은 누르는 영역만 넓히고, 음수 바깥 여백으로 글자 위치는 본문과 맞춘다. */
   padding-inline: 0.5rem;
   margin-inline: -0.5rem;
+}
+
+.touch-target {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
 }
 
 .btn-primary {
@@ -172,6 +229,17 @@ button.btn-primary[aria-busy="true"] {
   color: var(--on-primary-busy);
 }
 
+.btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-ink-primary);
+  border: 1px solid var(--color-border-strong);
+}
+button.btn-secondary:not(:disabled):hover,
+a.btn-secondary:hover {
+  opacity: 1;
+  background-color: var(--color-surface-subtle);
+}
+
 /* 좋아요 버튼 */
 .react-like {
   background-color: var(--like-bg);
@@ -183,28 +251,25 @@ button.react-like:not(:disabled):hover {
   background-color: var(--like-bg-hover);
 }
 
-/* 분류 칩: 밝은 화면은 50 배경 + 800 글자, 어두운 화면은 800 배경 + 100 글자. */
+/* 분류·상태·아바타 파스텔 칩 (라이트/코코아 다크 모두 WCAG AA 5.5:1+) */
 .cat {
+  display: inline-flex;
+  align-items: center;
   border-radius: 6px;
-  padding: 1px 8px;
+  padding: 2px 8px;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.cat-coral { background: #faece7; color: #712b13; }
-.cat-blue { background: #e6f1fb; color: #0c447c; }
+.cat-coral { background: var(--cat-coral-bg); color: var(--cat-coral-fg); }
+.cat-sky, .cat-blue { background: var(--cat-sky-bg); color: var(--cat-sky-fg); }
 .cat-purple { background: #eeedfe; color: #3c3489; }
-.cat-amber { background: #faeeda; color: #633806; }
+.cat-butter, .cat-amber { background: var(--cat-butter-bg); color: var(--cat-butter-fg); }
 .cat-pink { background: #fbeaf0; color: #72243e; }
-.cat-green { background: #eaf3de; color: #27500a; }
-.cat-teal { background: #e1f5ee; color: #085041; }
-.cat-gray { background: #f1efe8; color: #444441; }
+.cat-green { background: var(--cat-green-bg); color: var(--cat-green-fg); }
+.cat-teal { background: var(--cat-teal-bg); color: var(--cat-teal-fg); }
+.cat-gray { background: var(--color-surface-subtle); color: var(--color-ink-secondary); }
 @media (prefers-color-scheme: dark) {
-  .cat-coral { background: #712b13; color: #faece7; }
-  .cat-blue { background: #0c447c; color: #e6f1fb; }
-  .cat-purple { background: #3c3489; color: #eeedfe; }
-  .cat-amber { background: #633806; color: #faeeda; }
-  .cat-pink { background: #72243e; color: #fbeaf0; }
-  .cat-green { background: #27500a; color: #eaf3de; }
-  .cat-teal { background: #085041; color: #e1f5ee; }
-  .cat-gray { background: #444441; color: #f1efe8; }
+  .cat-purple { background: #332c63; color: #e6e4fd; }
+  .cat-pink { background: #542235; color: #fadbe7; }
 }

@@ -1,67 +1,70 @@
-/* 최상단 7색 스펙트럼 띠 + 공통 "무지개" 상단 바 */
+/* 최상단 3px 4색 파스텔 헤어라인 + 공통 "무지개" 크림 상단 바 */
 
-.spectrumBar {
+.pastelHairline {
   width: 100%;
-  height: 5px;
+  height: 3px;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   flex-shrink: 0;
 }
 
-.spectrumBar span:nth-child(1) { background: var(--hue-1); }
-.spectrumBar span:nth-child(2) { background: var(--hue-2); }
-.spectrumBar span:nth-child(3) { background: var(--hue-3); }
-.spectrumBar span:nth-child(4) { background: var(--hue-4); }
-.spectrumBar span:nth-child(5) { background: var(--hue-5); }
-.spectrumBar span:nth-child(6) { background: var(--hue-6); }
-.spectrumBar span:nth-child(7) { background: var(--hue-7); }
+.pastelHairline span:nth-child(1) { background: var(--hairline-1); }
+.pastelHairline span:nth-child(2) { background: var(--hairline-2); }
+.pastelHairline span:nth-child(3) { background: var(--hairline-3); }
+.pastelHairline span:nth-child(4) { background: var(--hairline-4); }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   width: 100%;
-  background-color: var(--topbar-bg);
-  border-bottom: 1px solid var(--topbar-border);
+  background-color: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
   word-break: keep-all;
 }
 
 .topbarInner {
-  max-width: 1120px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 8px 20px;
+  padding: 6px 16px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 16px;
 }
 
 .brand {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-  color: var(--topbar-fg);
   display: inline-flex;
   align-items: center;
+  gap: 9px;
   min-height: 44px;
   min-width: 44px;
   padding-inline: 4px;
   margin-inline: -4px;
+  text-decoration: none;
+  color: var(--color-ink-primary);
 }
 
-.brand:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  border-radius: 4px;
+.brandMark {
+  flex-shrink: 0;
+}
+
+.brandTitle {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .brandTag {
   font-size: 0.8125rem;
-  color: var(--topbar-muted);
+  color: var(--color-ink-muted);
   font-weight: 400;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .topbarInner {
-    padding: 6px 32px;
+    padding: 6px 24px;
   }
 }
