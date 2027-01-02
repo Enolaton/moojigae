@@ -1,50 +1,34 @@
 /*
- * 메인 화면 전용 스타일 (데스크톱 960px+ 3열 흐름·모바일 세로 흐름).
- * 글꼴·주 버튼 파란색·상단 7색 띠와 바는 전역(layout.tsx, globals.css, site-header.tsx)에서 제공한다.
- * 페이지 배경은 공통 푸터와 경계가 생기지 않도록 앱의 var(--background)를 그대로 사용한다.
+ * 메인 화면 전용 스타일 (Warm Minimal Stationery: 데스크톱 960px+ 3열 흐름·모바일 세로 흐름).
+ * 글꼴·색상 토큰·상단 4색 파스텔 띠와 바는 전역(layout.tsx, globals.css, site-header.tsx)에서 제공한다.
  */
 
 .homeRoot {
-  --home-surface: #f3f5fc;
-  --home-surface-strong: #e8ecf8;
-  --home-card-bg: #ffffff;
-  --home-border: #dfe4f2;
-  --home-border-strong: #bac4e0;
-  --home-fg: #141726;
-  --home-fg-secondary: #394059;
-  --home-fg-muted: #505875; /* >= 6.8:1 on #ffffff, >= 6.3:1 on #f3f5fc */
+  --home-surface: var(--color-surface-subtle);
+  --home-surface-strong: var(--color-border-subtle);
+  --home-card-bg: var(--color-surface);
+  --home-border: var(--color-border-subtle);
+  --home-border-strong: var(--color-border-strong);
+  --home-border-ink: var(--color-border-ink);
+  --home-fg: var(--color-ink-primary);
+  --home-fg-secondary: var(--color-ink-secondary);
+  --home-fg-muted: var(--color-ink-muted);
 
-  --home-primary: var(--primary);
-  --home-primary-hover: var(--primary-hover);
-  --home-primary-press: var(--primary-press);
-  --home-on-primary: var(--on-primary);
+  --home-primary: var(--color-accent);
+  --home-primary-hover: var(--color-accent-hover);
+  --home-primary-press: var(--color-accent-press);
+  --home-on-primary: var(--color-on-accent);
 
-  --home-like-text: #085041; /* >= 9.4:1 on #ffffff */
-  --home-like-dot: #138a72;
+  --home-like-text: var(--color-like-fg);
+  --home-like-dot: var(--color-success);
 
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  background-color: var(--background);
+  background-color: var(--color-bg);
   color: var(--home-fg);
   line-height: 1.6;
   word-break: keep-all;
-}
-
-@media (prefers-color-scheme: dark) {
-  .homeRoot {
-    --home-surface: #131829;
-    --home-surface-strong: #1b2238;
-    --home-card-bg: #171c2e;
-    --home-border: #262e47;
-    --home-border-strong: #3e4a6e;
-    --home-fg: #f2f4fb;
-    --home-fg-secondary: #cfd6eb;
-    --home-fg-muted: #a6b0cc; /* >= 7.5:1 on #171c2e, >= 9.2:1 on #0a0a0a */
-
-    --home-like-text: #7be0bc; /* >= 13.0:1 on #0a0a0a */
-    --home-like-dot: #5dcaa5;
-  }
 }
 
 /* ── 메인 레이아웃 (960px 미만: 기존 단일 열 세로 흐름, 960px+: 시안 B 상단 행동 + 하단 3열 가로 흐름) ── */
@@ -175,7 +159,7 @@
 }
 
 .btnSecondary {
-  background-color: var(--background);
+  background-color: var(--home-card-bg);
   color: var(--home-fg);
   border-color: var(--home-border-strong);
 }
@@ -241,8 +225,13 @@
 }
 
 .editorialCaption {
-  margin: 0 0 22px;
-  font-size: 0.875rem;
+  margin: 0 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--home-fg-muted);
   letter-spacing: -0.01em;
@@ -274,8 +263,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background-color: var(--background);
-  border: 2px solid var(--home-border-strong);
+  background-color: var(--home-surface);
+  border: 2px solid var(--home-border-ink);
   z-index: 1;
 }
 
@@ -476,13 +465,13 @@
 
   .heroBand {
     width: 100%;
-    background-color: var(--background);
+    background-color: var(--color-bg);
   }
 
   .heroInner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 28px 20px 30px;
+    padding: 28px 16px 30px;
     gap: 18px;
   }
 
@@ -563,10 +552,10 @@
 
   .exampleBand {
     width: 100%;
-    background-color: var(--background);
-    border-top: none;
-    border-bottom: none;
-    padding: 0 20px;
+    background-color: var(--home-surface);
+    border-top: 1px solid var(--home-border);
+    border-bottom: 1px solid var(--home-border);
+    padding: 0 16px;
     margin-bottom: 0;
     cursor: default;
   }
@@ -574,22 +563,11 @@
   .exampleInner {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 30px 0 24px;
-    border-top: 1px solid var(--home-border);
-  }
-
-  /* 홈 모바일에서는 푸터 원래 구분선 하나만 본문 폭(20px)에 맞춰 유지하고 간격을 약 70px로 맞춘다(타 화면 푸터 미영향). */
-  .homeRoot + :global(footer) {
-    padding-top: 0;
-    padding-inline: 20px;
-  }
-
-  .homeRoot + :global(footer) > div {
-    padding-top: 20px;
+    padding: 26px 0 30px;
   }
 
   .editorialCaption {
-    margin-bottom: 22px;
+    margin-bottom: 20px;
   }
 
   .stageCol {
@@ -617,7 +595,8 @@
     top: 6px;
     width: 10px;
     height: 10px;
-    background-color: var(--background);
+    background-color: var(--home-surface);
+    border-color: var(--home-border-ink);
   }
 
   .stagePrimary::after {
@@ -716,16 +695,16 @@
   }
 
   .heroBand {
-    background-color: var(--background);
+    background-color: var(--color-bg);
   }
 
   .heroInner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: clamp(24px, 5vh, 52px) 32px clamp(22px, 4vh, 44px);
+    padding: clamp(28px, 5vh, 52px) 24px clamp(24px, 4vh, 44px);
     display: grid;
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: 48px;
+    gap: 44px;
     align-items: center;
   }
 
@@ -813,14 +792,15 @@
     width: 100%;
     background-color: var(--home-surface);
     border-top: 1px solid var(--home-border);
+    border-bottom: 1px solid var(--home-border);
     padding-top: 0;
     cursor: default;
   }
 
   .exampleInner {
-    max-width: 1120px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: clamp(20px, 4vh, 40px) 32px clamp(24px, 4.5vh, 48px);
+    padding: clamp(24px, 4vh, 40px) 24px clamp(28px, 4.5vh, 48px);
   }
 
   .editorialCaption {
@@ -859,6 +839,7 @@
     width: var(--stage-dot);
     height: var(--stage-dot);
     background-color: var(--home-surface);
+    border-color: var(--home-border-ink);
   }
 
   .stagePrimary::after {
